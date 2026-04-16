@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LexiCore | 律心 - Precision AI Legal Assistant</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="glass-bg"></div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo"></div>
+                <h1>LexiCore</h1>
+                <span class="badge">Zero Hallucination</span>
+            </div>
+            
+            <div class="menu">
+                <button class="active">Legal Analysis</button>
+                <button>Compliance Check</button>
+                <button>Database Source</button>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-interface">
+            <header class="top-nav">
+                <h2>New Consultation</h2>
+                <div class="status-indicator live">Model: GPT-4o (Strict RAG)</div>
+            </header>
+
+            <div class="chat-history" id="chatHistory">
+                <div class="message system">
+                    <div class="avatar">
+                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23e0e0e0'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z'/%3E%3C/svg%3E">
+                    </div>
+                    <div class="bubble">
+                        Welcome to LexiCore. I provide precision legal analysis backed 100% by sourced citations. Please state your query.
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <textarea id="queryInput" placeholder="Analyze a case or ask a legal question regarding LexiCore Contract Law..."></textarea>
+                <button id="sendBtn" class="send-btn">
+                    <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </div>
+        </main>
+
+        <!-- Citation Drawer -->
+        <aside class="citation-drawer" id="citationDrawer">
+            <div class="drawer-header">
+                <h3>Source Evidence</h3>
+                <button id="closeDrawer" class="close-btn">&times;</button>
+            </div>
+            <div class="drawer-content" id="drawerContent">
+                <p class="placeholder-text">Click a citation tag in the response to view the original legal source.</p>
+            </div>
+        </aside>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

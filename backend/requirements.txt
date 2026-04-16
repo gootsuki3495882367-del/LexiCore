@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pydantic
+sqlalchemy
+psycopg2-binary
+llama-index
+llama-index-vector-stores-postgres
+llama-index-llms-openai
+llama-index-retrievers-bm25
+asyncpg
+python-dotenv
+ragas
+datasets
