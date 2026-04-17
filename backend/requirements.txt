@@ -19,5 +19,8 @@ llama-index-retrievers-bm25
 # Evaluation (optional)
 ragas
 datasets
+# Document Intelligence Pipeline (Phase 2)
+pymupdf
+python-docx
 # Local engine (lightweight, no heavy deps)
 jieba

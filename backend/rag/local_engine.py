@@ -60,8 +60,12 @@ class LegalNode:
 
     @property
     def full_text(self) -> str:
-        """Combined searchable text for retrieval."""
-        return f"{self.title} {self.title_en} {self.chapter} {self.section} {self.content} {self.content_en}"
+        """Combined highly-semantic searchable text for enhanced retrieval."""
+        from .parser import HierarchicalParser
+        parser = HierarchicalParser()
+        context_str = parser.get_context_string(self.chapter, self.section)
+        
+        return f"【法典名：{self.title}】 {context_str} {self.content}"
 
 
 @dataclass

@@ -65,6 +65,10 @@
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                     新增法律咨询
                 </button>
+                <button class="nav-btn" id="navUpload">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 12 15 15"></polyline></svg>
+                    文档智能分析
+                </button>
                 <button class="nav-btn" id="navDatabase">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                     法律智库浏览
@@ -130,10 +134,77 @@
                     <textarea id="queryInput" placeholder="在此输入案情描述或法律问题 (Shift+Enter 换行)..."></textarea>
                     <div class="input-controls">
                         <div class="input-hint">Enter 发送 / Shift+Enter 换行</div>
+                        <button id="deepConsultBtn" class="btn-secondary icon-btn" title="耗时较长，对复杂案件进行深度多维研究">
+                            DeepConsult 深度分析
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        </button>
                         <button id="sendBtn" class="btn-primary icon-btn">
-                            发送分析
+                            极速检索
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                         </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 文档智能分析视图 -->
+            <div id="uploadView" class="view-container hidden">
+                <div class="upload-view-inner scroll-styled">
+                    <!-- 上传区域 -->
+                    <div id="uploadZone" class="upload-zone fade-in-up">
+                        <div class="upload-zone-inner">
+                            <div class="upload-icon">
+                                <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                    <line x1="12" y1="18" x2="12" y2="12"></line>
+                                    <polyline points="9 15 12 12 15 15"></polyline>
+                                </svg>
+                            </div>
+                            <h3>拖放法律文档到此处</h3>
+                            <p>支持 PDF、DOCX、TXT 格式，最大 20MB</p>
+                            <div class="upload-or-divider">
+                                <span></span><em>或</em><span></span>
+                            </div>
+                            <label for="fileInput" class="btn-upload-browse">从本地浏览选择</label>
+                            <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.txt" style="display:none">
+                        </div>
+                    </div>
+
+                    <!-- 进度面板 (hidden initially) -->
+                    <div id="uploadProgress" class="upload-progress-card glass-panel hidden fade-in-up">
+                        <div class="progress-header">
+                            <div class="progress-file-info">
+                                <div class="file-icon">📄</div>
+                                <div>
+                                    <div class="progress-filename" id="progressFilename">document.pdf</div>
+                                    <div class="progress-filesize" id="progressFilesize">1.2 MB</div>
+                                </div>
+                            </div>
+                            <div class="progress-pct" id="progressPct">0%</div>
+                        </div>
+                        <div class="progress-bar-track">
+                            <div class="progress-bar-fill" id="progressBarFill"></div>
+                        </div>
+                        <div class="progress-message" id="progressMessage">准备上传...</div>
+                    </div>
+
+                    <!-- 分析结果面板 (hidden initially) -->
+                    <div id="uploadResult" class="upload-result-card glass-panel hidden fade-in-up">
+                        <div class="result-header">
+                            <div class="result-title">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--status-active)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                                <h3>AI 文档分析完成</h3>
+                            </div>
+                            <button class="btn-upload-again" id="uploadAgainBtn">上传新文件</button>
+                        </div>
+                        <div class="result-meta" id="resultMeta"></div>
+                        <div class="result-body" id="resultBody"></div>
+                    </div>
+
+                    <!-- 历史任务 -->
+                    <div id="taskHistory" class="task-history">
+                        <h4 class="task-history-title">近期分析任务</h4>
+                        <div id="taskHistoryList" class="task-history-list"></div>
                     </div>
                 </div>
             </div>

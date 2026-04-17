@@ -26,11 +26,13 @@ const els = {
     // Navigation
     navBtns: {
         chat: document.getElementById('navNewConsult'),
+        upload: document.getElementById('navUpload'),
         db: document.getElementById('navDatabase'),
         dash: document.getElementById('navDashboard'),
     },
     views: {
         chat: document.getElementById('chatView'),
+        upload: document.getElementById('uploadView'),
         db: document.getElementById('databaseView'),
         dash: document.getElementById('dashboardView'),
     },
@@ -166,13 +168,16 @@ function updateProfileUI() {
 function setupEventListeners() {
     // Nav logic
     els.navBtns.chat.onclick = () => switchView('chat');
+    els.navBtns.upload.onclick = () => { switchView('upload'); loadTaskHistory(); };
     els.navBtns.db.onclick = () => { switchView('db'); loadStatutes(); };
     els.navBtns.dash.onclick = () => switchView('dash');
     
     // Chat logic
-    els.sendBtn.onclick = handleChatSubmit;
+    els.sendBtn.onclick = () => handleChatSubmit('fast');
+    const deepBtn = document.getElementById('deepConsultBtn');
+    if (deepBtn) deepBtn.onclick = () => handleChatSubmit('deep');
     els.queryInput.onkeydown = (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleChatSubmit(); }
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleChatSubmit('fast'); }
     };
     
     // Drawer logic
@@ -220,12 +225,13 @@ function switchView(viewName) {
     els.views[viewName].classList.remove('hidden');
     
     if(viewName === 'chat') els.currentViewTitle.textContent = '法律咨询分析';
+    if(viewName === 'upload') els.currentViewTitle.textContent = '文档智能分析';
     if(viewName === 'db') els.currentViewTitle.textContent = '法律智库浏览';
     if(viewName === 'dash') els.currentViewTitle.textContent = '系统观测台';
 }
 
 // --- Chat System --- //
-async function handleChatSubmit() {
+async function handleChatSubmit(mode = 'fast') {
     const query = els.queryInput.value.trim();
     if(!query) return;
     
@@ -240,20 +246,76 @@ async function handleChatSubmit() {
         const headers = { 'Content-Type': 'application/json' };
         if (appState.token) headers['Authorization'] = `Bearer ${appState.token}`;
         
-        const res = await fetch(`${API_BASE}/legal-consult`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ query })
-        });
-        
-        const data = await res.json();
-        document.getElementById(loadingId).remove();
-        
-        if (res.ok) {
-            appState.currentSources = data.sources || [];
-            appendSystemMessage(data.answer, data.engine_mode, data.latency_ms);
+        if (mode === 'deep') {
+            // Server-Sent Events approach for Deep Consult
+            const res = await fetch(`${API_BASE}/deep-consult`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ query })
+            });
+            
+            if (!res.ok) {
+                const data = await res.json();
+                document.getElementById(loadingId).remove();
+                appendSystemMessage(`**系统错误**: ${data.detail}`, null, 0);
+                return;
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
+            let loaderTextEl = document.querySelector(`#${loadingId} .msg-bubble p`);
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                
+                buffer += decoder.decode(value, { stream: true });
+                let lines = buffer.split("\n\n");
+                buffer = lines.pop(); // Keep incomplete portion via pop
+
+                for (let line of lines) {
+                    if (line.startsWith("data: ")) {
+                        const dataStr = line.substring(6);
+                        try {
+                            const state = JSON.parse(dataStr);
+                            if (state.status === "error") {
+                                document.getElementById(loadingId).remove();
+                                appendSystemMessage(`**代理异常**: ${state.message}`, "error", 0);
+                                return;
+                            } else if (state.status === "complete") {
+                                document.getElementById(loadingId).remove();
+                                appState.currentSources = state.data.source_nodes || [];
+                                appendSystemMessage(state.data.answer, "DeepConsult", 0);
+                            } else {
+                                // Update loading text with intermediate state
+                                if (loaderTextEl) {
+                                    loaderTextEl.innerHTML = `<i>${state.message}</i>`;
+                                }
+                            }
+                        } catch(err) {
+                            console.error("SSE Parse Error", err);
+                        }
+                    }
+                }
+            }
         } else {
-            appendSystemMessage(`**系统错误**: ${data.detail}`, null, 0);
+            // Standard fast approach
+            const res = await fetch(`${API_BASE}/legal-consult`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ query })
+            });
+            
+            const data = await res.json();
+            document.getElementById(loadingId).remove();
+            
+            if (res.ok) {
+                appState.currentSources = data.sources || [];
+                appendSystemMessage(data.answer, data.engine_mode, data.latency_ms);
+            } else {
+                appendSystemMessage(`**系统错误**: ${data.detail}`, null, 0);
+            }
         }
     } catch(e) {
         document.getElementById(loadingId).remove();
@@ -495,4 +557,230 @@ function debounce(func, timeout = 300){
     clearTimeout(timer);
     timer = setTimeout(() => { func.apply(this, args); }, timeout);
   };
+}
+
+// ================================================================
+// Document Intelligence — Upload, Poll, Render
+// ================================================================
+(function initDocumentIntelligence() {
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const progressCard = document.getElementById('uploadProgress');
+    const resultCard = document.getElementById('uploadResult');
+    const uploadAgainBtn = document.getElementById('uploadAgainBtn');
+
+    if (!uploadZone || !fileInput) return; // Guard
+
+    // --- Drag and Drop ---
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+        uploadZone.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); });
+    });
+    uploadZone.addEventListener('dragenter', () => uploadZone.classList.add('drag-over'));
+    uploadZone.addEventListener('dragover', () => uploadZone.classList.add('drag-over'));
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+    uploadZone.addEventListener('drop', (e) => {
+        uploadZone.classList.remove('drag-over');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) handleFileUpload(files[0]);
+    });
+
+    // --- File Input ---
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length > 0) handleFileUpload(fileInput.files[0]);
+        fileInput.value = ''; // Reset so same file can be re-selected
+    });
+
+    // --- Upload Again ---
+    if (uploadAgainBtn) {
+        uploadAgainBtn.addEventListener('click', resetUploadView);
+    }
+
+    function resetUploadView() {
+        uploadZone.classList.remove('hidden');
+        progressCard.classList.add('hidden');
+        resultCard.classList.add('hidden');
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    async function handleFileUpload(file) {
+        const SUPPORTED = ['.pdf', '.docx', '.doc', '.txt'];
+        const ext = '.' + file.name.split('.').pop().toLowerCase();
+        if (!SUPPORTED.includes(ext)) {
+            showToast(`\u4E0D\u652F\u6301\u7684\u6587\u4EF6\u683C\u5F0F: ${ext}`, true);
+            return;
+        }
+        if (file.size > 20 * 1024 * 1024) {
+            showToast('\u6587\u4EF6\u8FC7\u5927\uFF0C\u6700\u5927\u652F\u6301 20MB', true);
+            return;
+        }
+
+        // Show progress, hide upload zone
+        uploadZone.classList.add('hidden');
+        resultCard.classList.add('hidden');
+        progressCard.classList.remove('hidden');
+
+        document.getElementById('progressFilename').textContent = file.name;
+        document.getElementById('progressFilesize').textContent = formatFileSize(file.size);
+        updateProgress(0, '\u6B63\u5728\u4E0A\u4F20\u6587\u4EF6...');
+
+        // Upload
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const headers = {};
+            if (appState.token) headers['Authorization'] = `Bearer ${appState.token}`;
+
+            const res = await fetch(`${API_BASE}/upload-case-file`, {
+                method: 'POST',
+                headers,
+                body: formData,
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                showToast(err.detail || '\u4E0A\u4F20\u5931\u8D25', true);
+                resetUploadView();
+                return;
+            }
+
+            const data = await res.json();
+            updateProgress(5, '\u6587\u4EF6\u5DF2\u63A5\u6536\uFF0C\u540E\u53F0\u5206\u6790\u4E2D...');
+
+            // Poll for task completion
+            pollTask(data.task_id);
+
+        } catch (e) {
+            showToast('\u7F51\u7EDC\u9519\u8BEF\uFF0C\u65E0\u6CD5\u8FDE\u63A5\u5230\u670D\u52A1\u5668', true);
+            resetUploadView();
+        }
+    }
+
+    function updateProgress(pct, message) {
+        document.getElementById('progressPct').textContent = pct + '%';
+        document.getElementById('progressBarFill').style.width = pct + '%';
+        document.getElementById('progressMessage').textContent = message;
+    }
+
+    async function pollTask(taskId) {
+        const POLL_INTERVAL = 1500;
+        const MAX_POLLS = 120; // 3 minutes max
+        let polls = 0;
+
+        const poll = async () => {
+            polls++;
+            if (polls > MAX_POLLS) {
+                showToast('\u5206\u6790\u8D85\u65F6\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5', true);
+                resetUploadView();
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${taskId}`);
+                const task = await res.json();
+
+                updateProgress(task.progress_pct || 0, task.progress_message || '\u5206\u6790\u4E2D...');
+
+                if (task.status === 'completed') {
+                    updateProgress(100, '\u5206\u6790\u5B8C\u6210\uFF01');
+                    setTimeout(() => renderResult(task), 600);
+                    loadTaskHistory();
+                    return;
+                }
+                if (task.status === 'failed') {
+                    showToast(task.error || '\u5206\u6790\u5931\u8D25', true);
+                    resetUploadView();
+                    loadTaskHistory();
+                    return;
+                }
+
+                // Continue polling
+                setTimeout(poll, POLL_INTERVAL);
+            } catch (e) {
+                setTimeout(poll, POLL_INTERVAL * 2); // Retry with backoff
+            }
+        };
+
+        poll();
+    }
+
+    function renderResult(task) {
+        progressCard.classList.add('hidden');
+        resultCard.classList.remove('hidden');
+
+        const result = task.result || {};
+        const metaEl = document.getElementById('resultMeta');
+        const bodyEl = document.getElementById('resultBody');
+
+        // Render meta stats
+        const fileTypeIcon = {
+            'pdf': '\uD83D\uDCC4',
+            'docx': '\uD83D\uDCD8',
+            'txt': '\uD83D\uDDD2\uFE0F'
+        };
+
+        metaEl.innerHTML = `
+            <div class="result-meta-item">
+                <span class="meta-value">${fileTypeIcon[result.file_type] || '\uD83D\uDCC4'} ${(result.file_type || '?').toUpperCase()}</span>
+                <span class="meta-label">\u6587\u4EF6\u7C7B\u578B</span>
+            </div>
+            <div class="result-meta-item">
+                <span class="meta-value">${result.page_count || 0}</span>
+                <span class="meta-label">\u9875\u6570</span>
+            </div>
+            <div class="result-meta-item">
+                <span class="meta-value">${(result.total_chars || 0).toLocaleString()}</span>
+                <span class="meta-label">\u603B\u5B57\u6570</span>
+            </div>
+            <div class="result-meta-item">
+                <span class="meta-value">${result.model_used || 'N/A'}</span>
+                <span class="meta-label">AI \u6A21\u578B</span>
+            </div>
+            <div class="result-meta-item">
+                <span class="meta-value">${task.elapsed_seconds || '?'}s</span>
+                <span class="meta-label">\u8017\u65F6</span>
+            </div>
+        `;
+
+        // Render analysis body (markdown)
+        bodyEl.innerHTML = marked.parse(result.analysis || '\u65E0\u5206\u6790\u7ED3\u679C');
+    }
+})();
+
+// --- Task History ---
+async function loadTaskHistory() {
+    const list = document.getElementById('taskHistoryList');
+    if (!list) return;
+    try {
+        const res = await fetch(`${API_BASE}/tasks?limit=10`);
+        const data = await res.json();
+        const tasks = data.tasks || [];
+
+        if (tasks.length === 0) {
+            list.innerHTML = '<div class="empty-state" style="margin-top:20px;font-size:13px;">\u8FD8\u6CA1\u6709\u5206\u6790\u8BB0\u5F55</div>';
+            return;
+        }
+
+        list.innerHTML = tasks.map(t => {
+            const filename = (t.metadata && t.metadata.filename) || t.task_type;
+            const elapsed = t.elapsed_seconds ? `${t.elapsed_seconds}s` : '-';
+            return `
+                <div class="task-item fade-in-up">
+                    <div class="task-status-dot ${t.status}"></div>
+                    <div class="task-item-info">
+                        <div class="task-item-name">${escapeHtml(filename)}</div>
+                        <div class="task-item-detail">${t.progress_message || t.status}</div>
+                    </div>
+                    <div class="task-item-time">${elapsed}</div>
+                </div>
+            `;
+        }).join('');
+    } catch (e) {
+        list.innerHTML = '<div class="empty-state" style="margin-top:20px;font-size:13px;">\u52A0\u8F7D\u5931\u8D25</div>';
+    }
 }
