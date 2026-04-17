@@ -1,13 +1,23 @@
 fastapi
-uvicorn
+uvicorn[standard]
 pydantic
-sqlalchemy
-psycopg2-binary
+pydantic-settings
+python-dotenv
+# Multi-model LLM support (OpenAI, DeepSeek, Ollama - all via openai-compatible API)
+openai
+httpx
+# Retrieval and Reranking (Phase 1 scaling)
+rank_bm25
+sentence-transformers
+# Cloud Vector Database (Phase 2 scaling)
+pinecone-client
+llama-index-vector-stores-pinecone
+# LlamaIndex (optional for LLM mode)
 llama-index
-llama-index-vector-stores-postgres
 llama-index-llms-openai
 llama-index-retrievers-bm25
-asyncpg
-python-dotenv
+# Evaluation (optional)
 ragas
 datasets
+# Local engine (lightweight, no heavy deps)
+jieba

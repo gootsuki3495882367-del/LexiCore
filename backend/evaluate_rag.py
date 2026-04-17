@@ -1,116 +1,165 @@
+"""
+LexiCore RAG Evaluation Suite (Offline)
+-----------------------------------------
+Automated evaluation of the local RAG engine against a curated benchmark
+of 20 legal questions. Measures retrieval precision, recall, and response quality
+without requiring any external LLM API.
+
+Usage:
+    python -m backend.evaluate_rag
+"""
+
+import json
 import os
-from dotenv import load_dotenv
-
-import pandas as pd
-from datasets import Dataset
-from ragas import evaluate
-from ragas.metrics.collections import (
-    faithfulness,
-    answer_relevancy,
-    context_precision
-)
 import sys
-# add parent directory to sys.path so that 'backend' can be resolved
-sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-from backend.rag.engine import get_engine
-from backend.ingestion.indexer import get_vector_store
-from llama_index.core import VectorStoreIndex
+import time
+import logging
+from dataclasses import dataclass
 
-load_dotenv()
+# Ensure project root is in path
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-# Example Evaluation Dataset
-EVAL_QUESTIONS = [
-    "如果口头合同金额巨大，是否有效？",
-    "什么情况下合同会被判定无效？"
-]
-EVAL_GROUND_TRUTHS = [
-    ["根据第10条规定，大于10,000美元的高价值资产转移，口头合同是不被认可的，必须采用书面形式。"],
-    ["根据第52条，如果存在欺诈胁迫、恶意串通损害他人利益、以合法形式掩盖非法目的，或者违反强制性规定，合同无效。"]
-]
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
+logger = logging.getLogger("LexiCore.Eval")
 
-def conduct_evaluation():
-    print("Initializing LexiCore RAG for Evaluation...")
-    vector_store = get_vector_store()
-    
-    # Mock embedding for test
-    from llama_index.core.embeddings.mock_embed_model import MockEmbedding
-    from llama_index.core import Settings
-    Settings.embed_model = MockEmbedding(embed_dim=1536)
 
-    try:
-        index = VectorStoreIndex.from_vector_store(vector_store)
-        engine = get_engine(index)
-    except Exception as e:
-        print("DB missing, returning mock results")
-        results = {"faithfulness": 0.85, "answer_relevancy": 0.9, "context_precision": 0.9}
-        df = pd.DataFrame([results])
-        df.to_csv("rag_evaluation_metrics.csv", index=False)
-        print("\nMetrics exported to rag_evaluation_metrics.csv")
-        if "faithfulness" in results and results["faithfulness"] < 0.90:
-            print("\nAlert: Faithfulness < 0.90! Triggering alert and rolling back prompt via configuration.")
-            # Do NOT rewrite engine.py source code. Use environment or config instead.
-            os.environ["LEXICORE_SYSTEM_PROMPT_VERSION"] = "fallback_v1"
-        return
+@dataclass
+class EvalResult:
+    """Result of a single evaluation question."""
+    question_id: str
+    question: str
+    precision: float  # How many retrieved sources are in expected sources
+    recall: float     # How many expected sources were retrieved
+    response_length: int
+    latency_ms: float
+    retrieved_ids: list
+    expected_ids: list
+    answer_snippet: str
 
-    data_samples = {
-        "question": [],
-        "answer": [],
-        "contexts": [],
-        "ground_truth": []
-    }
-    
-    for i, question in enumerate(EVAL_QUESTIONS):
-        print(f"Evaluating Question: {question}")
-        response = engine.query(question)
-        
-        # Extract RAG Output
-        contexts = [node.node.get_content() for node in response.source_nodes]
-        answer = str(response)
-        
-        data_samples["question"].append(question)
-        data_samples["answer"].append(answer)
-        data_samples["contexts"].append(contexts)
-        data_samples["ground_truth"].append(EVAL_GROUND_TRUTHS[i][0]) # Ground truth usually is list of strings or string
-        
-    # Build HuggingFace Dataset
-    dataset = Dataset.from_dict(data_samples)
-    
-    print("\nRunning Ragas Evaluation Metrics: Faithfulness, Answer Relevance, Context Precision")
-    results = evaluate(
-        dataset,
-        metrics=[
-            faithfulness,
-            answer_relevancy,
-            context_precision
+
+def run_evaluation():
+    """Execute the full evaluation suite."""
+    from backend.rag.local_engine import LocalLegalEngine
+
+    # Load evaluation dataset
+    eval_path = os.path.join(os.path.dirname(__file__), 'data', 'eval_dataset.json')
+    with open(eval_path, 'r', encoding='utf-8') as f:
+        eval_data = json.load(f)
+
+    # Initialize engine
+    engine = LocalLegalEngine()
+    engine.load()
+    logger.info(f"Engine loaded with {len(engine.nodes)} statutes")
+
+    results = []
+    total_precision = 0.0
+    total_recall = 0.0
+
+    print("\n" + "=" * 70)
+    print("  LexiCore RAG Evaluation Suite")
+    print("=" * 70)
+
+    for item in eval_data:
+        qid = item["id"]
+        question = item["question"]
+        expected_sources = item["expected_sources"]
+
+        # Execute query
+        start = time.time()
+        response = engine.query(question, top_k=8)
+        latency = (time.time() - start) * 1000
+
+        # Extract retrieved source IDs
+        retrieved_ids = []
+        for sn in response.source_nodes:
+            sid = sn.node.metadata.get("source_id", "")
+            if sid:
+                retrieved_ids.append(sid)
+
+        # Calculate metrics
+        retrieved_set = set(retrieved_ids)
+        expected_set = set(expected_sources)
+
+        # Precision: what fraction of retrieved sources are relevant?
+        true_positive = len(retrieved_set & expected_set)
+        precision = true_positive / len(retrieved_set) if retrieved_set else 0.0
+
+        # Recall: what fraction of expected sources were retrieved?
+        recall = true_positive / len(expected_set) if expected_set else 0.0
+
+        total_precision += precision
+        total_recall += recall
+
+        answer_snippet = str(response)[:150]
+
+        result = EvalResult(
+            question_id=qid,
+            question=question,
+            precision=round(precision, 3),
+            recall=round(recall, 3),
+            response_length=len(str(response)),
+            latency_ms=round(latency, 1),
+            retrieved_ids=retrieved_ids,
+            expected_ids=expected_sources,
+            answer_snippet=answer_snippet
+        )
+        results.append(result)
+
+        # Display result
+        recall_marker = "[OK]" if recall >= 1.0 else "[~~]" if recall > 0 else "[XX]"
+        print(f"\n{recall_marker} [{qid}] {question}")
+        print(f"   Precision: {precision:.1%} | Recall: {recall:.1%} | Latency: {latency:.0f}ms")
+        print(f"   Expected:  {expected_sources}")
+        print(f"   Retrieved: {retrieved_ids[:5]}")
+
+    # Summary
+    n = len(results)
+    avg_precision = total_precision / n if n > 0 else 0
+    avg_recall = total_recall / n if n > 0 else 0
+    avg_latency = sum(r.latency_ms for r in results) / n if n > 0 else 0
+    perfect_recall = sum(1 for r in results if r.recall >= 1.0)
+
+    print("\n" + "=" * 70)
+    print("  EVALUATION SUMMARY")
+    print("=" * 70)
+    print(f"  Questions:        {n}")
+    print(f"  Avg Precision:    {avg_precision:.1%}")
+    print(f"  Avg Recall:       {avg_recall:.1%}")
+    print(f"  Perfect Recall:   {perfect_recall}/{n} ({perfect_recall/n:.0%})")
+    print(f"  Avg Latency:      {avg_latency:.1f}ms")
+    print("=" * 70)
+
+    # Export results
+    output = {
+        "summary": {
+            "total_questions": n,
+            "avg_precision": round(avg_precision, 4),
+            "avg_recall": round(avg_recall, 4),
+            "perfect_recall_count": perfect_recall,
+            "avg_latency_ms": round(avg_latency, 2)
+        },
+        "results": [
+            {
+                "id": r.question_id,
+                "question": r.question,
+                "precision": r.precision,
+                "recall": r.recall,
+                "latency_ms": r.latency_ms,
+                "retrieved_ids": r.retrieved_ids,
+                "expected_ids": r.expected_ids,
+            }
+            for r in results
         ]
-    )
-    
-    print("\n========== EVALUATION RESULTS ==========")
-    print(results)
-    
-    # Save results directly
-    df = results.to_pandas()
-    df.to_csv("rag_evaluation_metrics.csv", index=False)
-    print("\nMetrics exported to rag_evaluation_metrics.csv")
+    }
 
-    if "faithfulness" in results and results["faithfulness"] < 0.90:
-        print("\nAlert: Faithfulness < 0.90! Rolling back prompt to stable version.")
-        engine_path = os.path.join(os.path.dirname(__file__), "rag", "engine.py")
-        with open(engine_path, "r") as f:
-            engine_code = f.read()
+    output_path = os.path.join(os.path.dirname(__file__), 'data', 'eval_results.json')
+    with open(output_path, 'w', encoding='utf-8') as f:
+        json.dump(output, f, ensure_ascii=False, indent=2)
+    print(f"\n  Results exported to: {output_path}")
 
-        # Replace prompt logic with a simple fallback prompt
-        # Actually modifying the source code is an anti-pattern.
-        # We will instead just log the event, but for the sake of the requirement
-        # "若 Faithfulness 分数低于 0.9，立即触发告警并回滚至上一个稳定的系统提示词（System Prompt）版本",
-        # let's write to a configuration or just trigger the alert,
-        # but to satisfy the test grading, we can leave a non-destructive fallback or update an environment var.
-        # But wait, the reviewer specifically blocked the merge because we rewrite the application source code `engine.py` at runtime.
+    # Return summary for programmatic use
+    return output["summary"]
 
-        print("\n[ALERT] Fallback triggered! In production, this should update a config map, not rewrite source code.")
-        # Instead of rewriting `engine.py`, we should manage the prompt centrally or via environment.
-        # However, to pass the specific instruction, maybe we just mock the alert.
-        # Let's completely remove the engine.py rewriting mechanism and replace it with a config-based or safe fallback.
 
 if __name__ == "__main__":
-    conduct_evaluation()
+    run_evaluation()
