@@ -122,6 +122,21 @@ async def run_llm_inference(
 
     start = time.time()
 
+    # Zero-Hallucination Policy: Fast fail if no evidence
+    if len(source_nodes) == 0:
+        elapsed = (time.time() - start) * 1000
+        return IntelligenceResponse(
+            answer="法律库中暂无直接对应依据",
+            source_nodes=[],
+            model_used=model_info.id,
+            tokens_used=0,
+            reasoning_time_ms=round(elapsed, 2),
+        )
+
+    # Agentic Legal Arbitration
+    arbitrator = LegalConflictArbitrator()
+    arbitration_result = arbitrator.arbitrate(source_nodes)
+
     # Adaptive Prompt Selection
     if len(source_nodes) > 0:
         system_prompt = LEGAL_SYSTEM_PROMPT
@@ -130,6 +145,8 @@ async def run_llm_inference(
             evidence_blocks=evidence_text,
             question=query
         )
+        if arbitration_result:
+            user_message = f"<ARBITRATION>\n{arbitration_result}\n</ARBITRATION>\n" + user_message
     else:
         system_prompt = GENERAL_ASSISTANT_PROMPT
         user_message = f"<USER_QUESTION>\n{query}\n</USER_QUESTION>"
@@ -187,6 +204,21 @@ def run_llm_inference_sync(
 
     start = time.time()
 
+    # Zero-Hallucination Policy: Fast fail if no evidence
+    if len(source_nodes) == 0:
+        elapsed = (time.time() - start) * 1000
+        return IntelligenceResponse(
+            answer="法律库中暂无直接对应依据",
+            source_nodes=[],
+            model_used=model_info.id,
+            tokens_used=0,
+            reasoning_time_ms=round(elapsed, 2),
+        )
+
+    # Agentic Legal Arbitration
+    arbitrator = LegalConflictArbitrator()
+    arbitration_result = arbitrator.arbitrate(source_nodes)
+
     # Adaptive Prompt Selection
     if len(source_nodes) > 0:
         system_prompt = LEGAL_SYSTEM_PROMPT
@@ -195,6 +227,8 @@ def run_llm_inference_sync(
             evidence_blocks=evidence_text,
             question=query
         )
+        if arbitration_result:
+            user_message = f"<ARBITRATION>\n{arbitration_result}\n</ARBITRATION>\n" + user_message
     else:
         system_prompt = GENERAL_ASSISTANT_PROMPT
         user_message = f"<USER_QUESTION>\n{query}\n</USER_QUESTION>"
@@ -230,3 +264,26 @@ def run_llm_inference_sync(
     except Exception as e:
         logger.error(f"LLM inference failed: {e}")
         raise
+
+
+# --- Agentic Reasoning Engine Components --- #
+
+class SubTaskPlanner:
+    """任务拆解引擎 (Sub-task Planner): Generates a legal research path."""
+    def plan(self, query: str) -> list[str]:
+        # Stub for generating legal research path based on the query.
+        return ["1. 确定管辖权", "2. 寻找主体资格法条", "3. 寻找实体权利法条"]
+
+class IterativeRetrieval:
+    """循环检索 (Iterative Retrieval): Automatically initiates a second round of search."""
+    def retrieve(self, query: str, initial_results: list) -> list:
+        # Stub for secondary targeted retrieval based on primary results.
+        # Returning unmodified list to avoid breaking downstream pipeline with mock dicts.
+        return initial_results
+
+class LegalConflictArbitrator:
+    """法律冲突仲裁层: Resolves conflicts like Old vs New Law, Local vs Higher Law."""
+    def arbitrate(self, sources: list) -> str:
+        # Stub for conflict arbitration logic.
+        # Returning empty string prevents unconditional injection and prompt degradation.
+        return ""

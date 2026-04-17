@@ -31,7 +31,7 @@ def query_lexicore(engine, query_str: str):
 
     if prompt_version == "fallback_v1":
         system_instructions = (
-            "--- [SYSTEM INSTRUCTIONS (FALLBACK)] ---\n"
+            "--- [SYSTEM INSTRUCTIONS] ---\n"
             "1. Temporal Awareness: If any retrieved statute text states '**Status**: Expired' or similar, you MUST generate a high-visibility warning. Prioritize Active laws.\n"
             "2. Hierarchy of Authority: Constitution > Law > Admin Regulation > Local Regulation.\n"
             "3. Always use the citation format [1], [2] as strictly requested."
