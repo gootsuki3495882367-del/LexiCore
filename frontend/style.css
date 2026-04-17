@@ -328,3 +328,16 @@ textarea:focus {
     font-weight: 500;
     margin-bottom: 8px;
 }
+
+.expired-text {
+    text-decoration: line-through;
+    color: #ff4d4d !important;
+}
+
+.expired-text .source-title {
+    color: #ff4d4d;
+}
+
+.expired-text .source-meta {
+    color: #ff4d4d;
+}

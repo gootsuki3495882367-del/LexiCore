@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById(loaderId).remove();
             
             if (response.ok) {
-                currentReferences = data.references || [];
+                currentReferences = data.sources || data.references || [];
                 appendSystemMessage(data.answer);
             } else {
                 appendSystemMessage(`**Error:** ${data.detail || 'Failed to process request.'}`);
@@ -133,15 +133,24 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const status = ref.metadata?.status || ref.status || 'Active';
+        const expiredClass = status === 'Expired' ? ' expired-text' : '';
+
+        const sourceIdToDisplay = ref.metadata?.robust_id || ref.source_id || ref.id || 'Unknown ID';
+        const effectiveDateToDisplay = ref.metadata?.effective_date || ref.effective_date || 'Unknown';
+
         drawerContent.innerHTML = `
-            <div class="source-card">
-                <span class="source-meta">SOURCE_ID: ${ref.source_id}</span>
+            <div class="source-card${expiredClass}">
+                <span class="source-meta">SOURCE_ID: ${sourceIdToDisplay}</span>
                 <h4 class="source-title">${ref.title || 'Legal Document'}</h4>
                 <div style="margin-bottom: 12px; font-size: 12px; opacity: 0.8;">
-                    ${ref.chapter || ''} ${ref.chapter && ref.section ? '&bull;' : ''} ${ref.section || ''}
+                    ${ref.metadata?.chapter || ref.chapter || ''} ${ref.metadata?.chapter && ref.metadata?.article ? '&bull;' : ''} ${ref.metadata?.article || ref.section || ''}
+                </div>
+                <div class="source-meta" style="margin-bottom: 12px;">
+                    ${ref.metadata?.authority_level || ref.authority_level || 'Unknown'} | Effective: ${effectiveDateToDisplay}
                 </div>
                 <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 4px; font-family: monospace; font-size: 13px;">
-                    ${ref.snippet}
+                    ${ref.content || ref.snippet}
                 </div>
             </div>
         `;

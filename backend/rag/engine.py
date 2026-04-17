@@ -20,16 +20,31 @@ def get_engine(index: VectorStoreIndex):
     
     return engine
 
+import os
+
 def query_lexicore(engine, query_str: str):
     # LexiCore Enhanced Prompt Injection: 
     # Ensures LLM acts on Temporal and Hierarchy metadata injected into textual chunks.
-    enhanced_query = (
-        f"{query_str}\n\n"
-        "--- [SYSTEM INSTRUCTIONS] ---\n"
-        "1. Temporal Awareness: If any retrieved statute text states '**Status**: Expired' or similar, you MUST generate a high-visibility warning (e.g., 'Warning: This statute is expired/revised.'). Prioritize Active laws.\n"
-        "2. Hierarchy of Authority: If laws conflict, prioritize them by Authority Level: Constitution > Law > Admin Regulation > Local Regulation. Explain your hierarchy reasoning if a conflict exists.\n"
-        "3. Always use the citation format [1], [2] as strictly requested."
-    )
+
+    # Use environment variable to determine if we are in fallback mode
+    prompt_version = os.environ.get("LEXICORE_SYSTEM_PROMPT_VERSION", "stable")
+
+    if prompt_version == "fallback_v1":
+        system_instructions = (
+            "--- [SYSTEM INSTRUCTIONS (FALLBACK)] ---\n"
+            "1. Temporal Awareness: If any retrieved statute text states '**Status**: Expired' or similar, you MUST generate a high-visibility warning. Prioritize Active laws.\n"
+            "2. Hierarchy of Authority: Constitution > Law > Admin Regulation > Local Regulation.\n"
+            "3. Always use the citation format [1], [2] as strictly requested."
+        )
+    else:
+        system_instructions = (
+            "--- [SYSTEM INSTRUCTIONS] ---\n"
+            "1. Temporal Awareness: If any retrieved statute text states '**Status**: Expired' or similar, you MUST generate a high-visibility warning (e.g., 'Warning: This statute is expired/revised.'). Prioritize Active laws.\n"
+            "2. Hierarchy of Authority: If laws conflict, prioritize them by Authority Level: Constitution > Law > Admin Regulation > Local Regulation. Explain your hierarchy reasoning if a conflict exists.\n"
+            "3. Always use the citation format [1], [2] as strictly requested."
+        )
+
+    enhanced_query = f"{query_str}\n\n{system_instructions}"
     response = engine.query(enhanced_query)
     
     # Observability layer
