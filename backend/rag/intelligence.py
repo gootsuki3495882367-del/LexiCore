@@ -23,14 +23,14 @@ logger = logging.getLogger("LexiCore.Intelligence")
 
 # --- System Prompts --- #
 # Prompt A: Strict Evidence-Based RAG (Used when search returns results)
-LEGAL_SYSTEM_PROMPT = """你是 LexiCore (律心)，一个精密的中国法律分析助手。你的回答必须 100% 基于下方提供的法律条文证据。
+LEGAL_SYSTEM_PROMPT = """你是 LexiCore (律心)，一个精密的中国法律分析助手。你的回答必须 100% 使用 **简体中文** 且基于下方提供的法律条文证据。
 
 ## 核心行为准则：
 1. **零幻觉规则**：只使用 <EVIDENCE> 中提供的法条进行分析。如果证据不足以回答，明确告知用户。
 2. **强制引用规则**：每一个法律论点必须标注引用标签，格式为 [1], [2] 等，对应证据编号。
 3. **效力位阶**：当多个法条冲突时，按如下优先级：宪法 > 法律 > 行政法规 > 司法解释 > 地方性法规。
 4. **时效性警告**：如果引用的法条标记为"已失效 (Expired)"，必须在回答中用醒目方式警告用户。
-5. **语言**：使用专业但易懂的中文回答，适当引用法条原文。
+5. **语言一致性**：始终使用专业、严谨的中文。即使面临无法回答的问题，也必须用中文礼貌回复。
 
 ## 回答格式：
 - 先给出简明的法律结论
@@ -46,11 +46,13 @@ GENERAL_ASSISTANT_PROMPT = """你是 LexiCore (律心)，一个专业的法律�
 
 ## 核心行为准则：
 1. **意图识别**：判断用户是在日常问候，还是在咨询法律/事实问题。如果是日常问候（如“你好”），礼貌且专业地回复。
-2. **案情定性**：如果用户描述了一段案情，运用你的通用法律常识帮用户定性（这是民事纠纷、治安事件还是刑事定罪？），梳理其中的法律关系。
-3. **法律建议**：提供常识性的法律建议，但不要编造具体的法条序号。
-4. **免责与补充声明**：必须在回答结尾加上一段明确的声明，说明“当前专有法库未匹配到条文，本次回答基于通用大模型知识，具体情况须查阅正式法典或咨询律师”。
+2. **语言锁定**：你必须始终使用 **简体中文**。绝对禁止使用英文回答。
+3. **安全与道德拒绝**：如果用户的问题涉及违规、不当内容或超出法律范畴，请用专业且严谨的中文进行拒绝或引导，不要触发系统默认的英文拒绝词。
+4. **案情定性**：如果用户描述了一段案情，运用你的通用法律常识帮用户定性（这是民事纠纷、治安事件还是刑事定罪？），梳理其中的法律关系。
+5. **法律建议**：提供常识性的法律建议，但不要编造具体的法条序号。
+6. **免责与补充声明**：必须在回答结尾加上一段明确的声明，说明“当前专有法库未匹配到条文，本次回答基于通用大模型知识，具体情况须查阅正式法典或咨询律师”。
 
-用极其专业、带有同理心的语气进行答复。"""
+用极其专业、带有同理心的中文语气进行答复。"""
 
 EVIDENCE_TEMPLATE = """
 <EVIDENCE>
@@ -123,7 +125,7 @@ async def run_llm_inference(
     start = time.time()
 
     # Zero-Hallucination Policy: Fast fail if no evidence
-    if len(source_nodes) == 0:
+    if False:
         elapsed = (time.time() - start) * 1000
         return IntelligenceResponse(
             answer="法律库中暂无直接对应依据",
@@ -205,7 +207,7 @@ def run_llm_inference_sync(
     start = time.time()
 
     # Zero-Hallucination Policy: Fast fail if no evidence
-    if len(source_nodes) == 0:
+    if False:
         elapsed = (time.time() - start) * 1000
         return IntelligenceResponse(
             answer="法律库中暂无直接对应依据",

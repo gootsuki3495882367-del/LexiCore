@@ -165,17 +165,17 @@ async def legal_consult(
       3. Otherwise, fall back to template-based response
     """
     from .rag.model_manager import model_manager
-
     start = time.time()
     model_used = None
     tokens_used = 0
 
     try:
-        from rag.intelligence import SubTaskPlanner, IterativeRetrieval
+        from .rag.intelligence import SubTaskPlanner, IterativeRetrieval
 
         # --- Phase 1: Deep-Consult Agentic Retrieval ---
         # 1a. Plan Subtasks
         planner = SubTaskPlanner()
+
         research_path = planner.plan(request.query)
         logger.info(f"Research path generated: {research_path}")
 
