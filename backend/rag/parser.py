@@ -11,8 +11,8 @@ class HierarchicalParser:
     """
     
     def __init__(self):
-        # Match standard Chinese legal structures: 编, 章, 节
-        self.pattern = re.compile(r"^(第[一二三四五六七八九十百千万]+[编章节部])[\s、]*(.*)$")
+        # Match standard Chinese legal structures: 编, 章, 节, 条, 款
+        self.pattern = re.compile(r"^(第[一二三四五六七八九十百千万]+[编章节部条款])[\s、]*(.*)$")
     
     def parse(self, text: str) -> Dict[str, str]:
         if not text:

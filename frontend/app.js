@@ -29,12 +29,14 @@ const els = {
         upload: document.getElementById('navUpload'),
         db: document.getElementById('navDatabase'),
         dash: document.getElementById('navDashboard'),
+        workspace: document.getElementById('navWorkspace'),
     },
     views: {
         chat: document.getElementById('chatView'),
         upload: document.getElementById('uploadView'),
         db: document.getElementById('databaseView'),
         dash: document.getElementById('dashboardView'),
+        workspace: document.getElementById('workspaceView'),
     },
     currentViewTitle: document.getElementById('currentViewTitle'),
     
@@ -171,6 +173,7 @@ function setupEventListeners() {
     els.navBtns.upload.onclick = () => { switchView('upload'); loadTaskHistory(); };
     els.navBtns.db.onclick = () => { switchView('db'); loadStatutes(); };
     els.navBtns.dash.onclick = () => switchView('dash');
+    els.navBtns.workspace.onclick = () => switchView('workspace');
     
     // Chat logic
     els.sendBtn.onclick = () => handleChatSubmit('fast');
@@ -228,6 +231,7 @@ function switchView(viewName) {
     if(viewName === 'upload') els.currentViewTitle.textContent = '文档智能分析';
     if(viewName === 'db') els.currentViewTitle.textContent = '法律智库浏览';
     if(viewName === 'dash') els.currentViewTitle.textContent = '系统观测台';
+    if(viewName === 'workspace') els.currentViewTitle.textContent = '工作空间';
 }
 
 // --- Chat System --- //
@@ -400,7 +404,7 @@ window.openCitation = function(index) {
                 ${isExpired ? '<span style="color:var(--status-expired);font-weight:bold;">Status: 已失效</span>' : '<span style="color:var(--status-active);">Status: 现行有效</span>'}
             </div>
             <h4>${source.title} - ${meta.article || ''}</h4>
-            <div class="text">${source.content}</div>
+            <div class="text highlight">${source.content}</div>
         </div>
     `;
     els.citationDrawer.classList.remove('closed');
