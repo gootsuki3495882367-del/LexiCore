@@ -395,11 +395,11 @@ window.openCitation = function(index) {
         <div class="ref-card ${isExpired ? 'expired' : ''}">
             <div class="meta">
                 <span>来源 ID: ${meta.robust_id}</span>
-                <span>效力等级: ${meta.authority_level}</span>
-                <span>生效时间: ${meta.effective_date}</span>
+                <span><strong style="color: yellow;">Authority Level:</strong> ${meta.authority_level}</span>
+                <span><strong style="color: yellow;">Effective Date:</strong> ${meta.effective_date}</span>
                 ${isExpired ? '<span style="color:var(--status-expired);font-weight:bold;">Status: 已失效</span>' : '<span style="color:var(--status-active);">Status: 现行有效</span>'}
             </div>
-            <h4>${source.title} - ${meta.article || ''}</h4>
+            <h4 class="${isExpired ? 'expired-title' : ''}">${source.title} - ${meta.article || ''}</h4>
             <div class="text">${source.content}</div>
         </div>
     `;

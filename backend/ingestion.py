@@ -1,6 +1,7 @@
 import json
 import os
 import asyncio
+import re
 from dotenv import load_dotenv
 
 # Load LlamaIndex components
@@ -16,7 +17,7 @@ load_dotenv()
 
 PG_URL = os.getenv("POSTGRES_URL", "postgresql://user:password@localhost:5432/lexicore")
 BM25_PERSIST_DIR = "./data/bm25"
-STATUTES_FILE = "mock_statutes.json"
+STATUTES_FILE = "prc_civil_code.json"
 
 def create_markdown_documents(statutes_data):
     """
@@ -48,9 +49,15 @@ def create_markdown_documents(statutes_data):
         source_id = item.get("id", "")
         
         # Source ID formulation (e.g. ContractLaw_Art1)
-        safe_title = title.replace(" of LexiCore", "").replace(" ", "")
-        safe_section = section.replace(" ", "")
-        robust_source_id = f"{safe_title}_{safe_section}"
+        # 所有的 source_id 必须严格遵循 File_Name_ArtNumber 格式
+        # e.g., prc_civil_code_Art1
+        file_name = "prc_civil_code"
+
+        # Extract ArtNumber from section like "Article 1"
+        match = re.search(r'\d+', section)
+        art_number = match.group(0) if match else "Unknown"
+
+        robust_source_id = f"{file_name}_Art{art_number}"
         
         # We can construct the markdown
         md_text = f"# {title}\n## {chapter}\n### {section}\n\n{content}\n"
@@ -62,7 +69,10 @@ def create_markdown_documents(statutes_data):
                 "original_id": source_id,
                 "title": title,
                 "chapter": chapter,
-                "section": section
+                "section": section,
+                "status": item.get("status", "Active"),
+                "authority_level": item.get("authority_level", "Unknown"),
+                "effective_date": item.get("effective_date", "Unknown")
             }
         )
         documents.append(doc)

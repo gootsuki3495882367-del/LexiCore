@@ -87,7 +87,7 @@ def build_evidence_block(sources: list) -> str:
 
         status_tag = ""
         if meta.get("status") == "Expired":
-            status_tag = " [STATUS: EXPIRED / 已失效]"
+            status_tag = " [STATUS: EXPIRED / 已失效] [WARNING: OBSOLETE LAW]"
 
         block = (
             f"--- Evidence [{i}] ---\n"
@@ -125,7 +125,7 @@ async def run_llm_inference(
     start = time.time()
 
     # Zero-Hallucination Policy: Fast fail if no evidence
-    if False:
+    if len(source_nodes) == 0:
         elapsed = (time.time() - start) * 1000
         return IntelligenceResponse(
             answer="法律库中暂无直接对应依据",
@@ -207,7 +207,7 @@ def run_llm_inference_sync(
     start = time.time()
 
     # Zero-Hallucination Policy: Fast fail if no evidence
-    if False:
+    if len(source_nodes) == 0:
         elapsed = (time.time() - start) * 1000
         return IntelligenceResponse(
             answer="法律库中暂无直接对应依据",

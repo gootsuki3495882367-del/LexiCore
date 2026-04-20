@@ -238,6 +238,12 @@ async def legal_consult(
             source_id = meta.get("source_id", f"source_{i}")
             source_ids.append(source_id)
 
+            # The ingestion pipeline might have "status": "Expired"
+            status = meta.get("status", "Active")
+            # If the node lacks status metadata but the full text implies it's expired
+            if "Expired" in meta.get("status", "") or "已失效" in node.get_content() or "Expired" in node.get_content():
+                status = "Expired"
+
             content_text = node.get_content().strip()
             sources.append(SourceItem(
                 id=f"[{i + 1}]",
@@ -247,7 +253,7 @@ async def legal_consult(
                     "chapter": meta.get("chapter", ""),
                     "article": meta.get("section", ""),
                     "robust_id": source_id,
-                    "status": meta.get("status", "Active"),
+                    "status": status,
                     "authority_level": meta.get("authority_level", "Unknown"),
                     "effective_date": meta.get("effective_date", "Unknown")
                 }
