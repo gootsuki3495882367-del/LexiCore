@@ -324,6 +324,7 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 500; }
 .ref-card .meta { font-size: 12px; color: var(--color-primary); margin-bottom: 16px; display: flex; flex-direction: column; gap: 4px; }
 .ref-card .text { padding-top: 16px; border-top: 1px dashed var(--border-light); color: #cbd5e1; }
 .ref-card.expired h4 { color: var(--status-expired); text-decoration: line-through; }
+.ref-card.expired .expired-title { color: var(--status-expired); text-decoration: line-through red 2px; }
 
 /* --- Toast --- */
 .toast {
