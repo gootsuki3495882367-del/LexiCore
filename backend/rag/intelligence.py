@@ -268,24 +268,125 @@ def run_llm_inference_sync(
         raise
 
 
+
 # --- Agentic Reasoning Engine Components --- #
+
+import json
 
 class SubTaskPlanner:
     """任务拆解引擎 (Sub-task Planner): Generates a legal research path."""
     def plan(self, query: str) -> list[str]:
-        # Stub for generating legal research path based on the query.
-        return ["1. 确定管辖权", "2. 寻找主体资格法条", "3. 寻找实体权利法条"]
+        from .model_manager import model_manager
+
+        model_info = model_manager.get_active_model()
+        if not model_info:
+            return ["1. 确定管辖权", "2. 寻找主体资格法条", "3. 寻找实体权利法条"]
+
+        planner_prompt = """你是一个严谨的顶级法律大脑。你的任务是拆解用户的法律问题，制定检索计划。
+请思考案情包含哪些法律维度，并写出对应的检索关键词。
+【输出要求】
+必须严格输出合法的 JSON 格式: {"queries": ["关键词1", "关键词2"]}
+"""
+        try:
+            response = run_llm_inference_sync(query, [], model_info, temperature=0.1)
+            # Try to extract JSON
+            text = response.answer
+            if "```json" in text:
+                text = text.split("```json")[1]
+            if "```" in text:
+                text = text.split("```")[0]
+            match = re.search(r'\{.*\}', text.strip(), re.DOTALL)
+            if match:
+                text = match.group(0)
+            data = json.loads(text)
+            return data.get("queries", [query])
+        except Exception:
+            return ["1. 确定管辖权", "2. 寻找主体资格法条", "3. 寻找实体权利法条"]
 
 class IterativeRetrieval:
     """循环检索 (Iterative Retrieval): Automatically initiates a second round of search."""
     def retrieve(self, query: str, initial_results: list) -> list:
-        # Stub for secondary targeted retrieval based on primary results.
-        # Returning unmodified list to avoid breaking downstream pipeline with mock dicts.
+        from .model_manager import model_manager
+        from backend.main import local_engine
+
+        model_info = model_manager.get_active_model()
+        if not model_info or not local_engine:
+            return initial_results
+
+        evidence_text = build_evidence_block(initial_results)
+        ref_prompt = f"用户问题: {query}\n\n当前证据库:\n{evidence_text}"
+        sys_prompt = """你是一个审查专家。请阅读问题和已有证据。判断是否足以解答。如果有遗漏，提出下一步检索词。
+【输出要求】
+必须严格输出合法的 JSON 格式: {"is_sufficient": false, "next_query": "下一步检索词"}
+"""
+
+        try:
+            from openai import OpenAI
+            client = OpenAI(api_key=model_info.api_key, base_url=model_info.base_url)
+            resp = client.chat.completions.create(
+                model=model_info.model_id,
+                messages=[
+                    {"role": "system", "content": sys_prompt},
+                    {"role": "user", "content": ref_prompt}
+                ],
+                temperature=0.1
+            )
+            text = resp.choices[0].message.content or ""
+            if "```json" in text:
+                text = text.split("```json")[1]
+            if "```" in text:
+                text = text.split("```")[0]
+            match = re.search(r'\{.*\}', text.strip(), re.DOTALL)
+            if match:
+                text = match.group(0)
+            data = json.loads(text)
+
+            if not data.get("is_sufficient", True) and data.get("next_query"):
+                extra_candidates = local_engine.index.query(data["next_query"], top_k=5)
+                # Avoid duplicates
+                existing_ids = {doc.node.id for doc in initial_results}
+                from .local_engine import _to_api_source_node
+
+                new_nodes = []
+                for doc in extra_candidates:
+                    if doc.node.id not in existing_ids:
+                        new_nodes.append(_to_api_source_node(doc))
+                        existing_ids.add(doc.node.id)
+                return initial_results + new_nodes
+        except Exception as e:
+            pass
+
         return initial_results
 
 class LegalConflictArbitrator:
     """法律冲突仲裁层: Resolves conflicts like Old vs New Law, Local vs Higher Law."""
     def arbitrate(self, sources: list) -> str:
-        # Stub for conflict arbitration logic.
-        # Returning empty string prevents unconditional injection and prompt degradation.
-        return ""
+        from .model_manager import model_manager
+
+        if not sources:
+            return ""
+
+        model_info = model_manager.get_active_model()
+        if not model_info:
+            return ""
+
+        evidence_text = build_evidence_block(sources)
+        sys_prompt = """你是一个冲突仲裁专家。请分析以下法律条文。
+处理“旧法 vs 新法”、“地方法 vs 上位法”的逻辑冲突，严格按照 "宪法 > 法律 > 行政法规 > 司法解释 > 地方性法规" 排序，并给出清晰解释。如果无冲突，返回空。
+"""
+        user_prompt = f"法条列表:\n{evidence_text}"
+
+        try:
+            from openai import OpenAI
+            client = OpenAI(api_key=model_info.api_key, base_url=model_info.base_url)
+            resp = client.chat.completions.create(
+                model=model_info.model_id,
+                messages=[
+                    {"role": "system", "content": sys_prompt},
+                    {"role": "user", "content": user_prompt}
+                ],
+                temperature=0.1
+            )
+            return resp.choices[0].message.content or ""
+        except Exception:
+            return ""

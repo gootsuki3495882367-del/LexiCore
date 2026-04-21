@@ -28,12 +28,14 @@ const els = {
         chat: document.getElementById('navNewConsult'),
         upload: document.getElementById('navUpload'),
         db: document.getElementById('navDatabase'),
+        workspace: document.getElementById('navWorkspace'),
         dash: document.getElementById('navDashboard'),
     },
     views: {
         chat: document.getElementById('chatView'),
         upload: document.getElementById('uploadView'),
         db: document.getElementById('databaseView'),
+        workspace: document.getElementById('workspaceView'),
         dash: document.getElementById('dashboardView'),
     },
     currentViewTitle: document.getElementById('currentViewTitle'),
@@ -52,6 +54,8 @@ const els = {
     dbSearch: document.getElementById('dbSearch'),
     dbStatusFilter: document.getElementById('dbStatusFilter'),
     dbAuthFilter: document.getElementById('dbAuthFilter'),
+    saveWorkspaceBtn: document.getElementById('saveWorkspaceBtn'),
+    workspaceList: document.getElementById('workspaceList'),
     statutesList: document.getElementById('statutesList'),
     
     // Toast
@@ -170,6 +174,7 @@ function setupEventListeners() {
     els.navBtns.chat.onclick = () => switchView('chat');
     els.navBtns.upload.onclick = () => { switchView('upload'); loadTaskHistory(); };
     els.navBtns.db.onclick = () => { switchView('db'); loadStatutes(); };
+    els.navBtns.workspace.onclick = () => { switchView('workspace'); loadWorkspaces(); };
     els.navBtns.dash.onclick = () => switchView('dash');
     
     // Chat logic
@@ -227,6 +232,7 @@ function switchView(viewName) {
     if(viewName === 'chat') els.currentViewTitle.textContent = '法律咨询分析';
     if(viewName === 'upload') els.currentViewTitle.textContent = '文档智能分析';
     if(viewName === 'db') els.currentViewTitle.textContent = '法律智库浏览';
+    if(viewName === 'workspace') els.currentViewTitle.textContent = '工作空间';
     if(viewName === 'dash') els.currentViewTitle.textContent = '系统观测台';
 }
 
@@ -404,6 +410,38 @@ window.openCitation = function(index) {
         </div>
     `;
     els.citationDrawer.classList.remove('closed');
+
+    // Highlight in document resultBody if visible
+    const resultBody = document.getElementById('resultBody');
+    if (resultBody && !els.views.upload.classList.contains('hidden')) {
+        // Clear previous highlights
+        resultBody.innerHTML = resultBody.innerHTML.replace(/<mark class="highlighted-source">(.*?)<\/mark>/g, '$1');
+
+        // Need to escape regex, then wrap
+        if (source.content.length > 5) {
+            // Find a reasonably unique snippet to highlight to avoid breaking HTML
+            const snippet = source.content.substring(0, 50).replace(/[.*+?^${}()|[\]\]/g, '\$&');
+            const regex = new RegExp(snippet + ".*?(?=<|<br|
+|$)", "g");
+
+            // For a simpler approach, just replace exact content if possible or an approximate match
+            const contentRegex = new RegExp(source.content.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+            if (resultBody.innerHTML.match(contentRegex)) {
+                 resultBody.innerHTML = resultBody.innerHTML.replace(contentRegex, '<mark class="highlighted-source" style="background-color: rgba(197, 168, 128, 0.4); border-radius: 2px;">$&</mark>');
+            } else {
+                 // Try loose matching of the first 20 characters
+                 const looseSnippet = source.content.substring(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                 const looseRegex = new RegExp("(" + looseSnippet + "[^<]*)", "g");
+                 resultBody.innerHTML = resultBody.innerHTML.replace(looseRegex, '<mark class="highlighted-source" style="background-color: rgba(197, 168, 128, 0.4); border-radius: 2px;">$1</mark>');
+            }
+
+            // Scroll to highlight
+            const mark = resultBody.querySelector('mark');
+            if (mark) {
+                mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    }
 };
 
 // --- Database Browser --- //
@@ -782,5 +820,74 @@ async function loadTaskHistory() {
         }).join('');
     } catch (e) {
         list.innerHTML = '<div class="empty-state" style="margin-top:20px;font-size:13px;">\u52A0\u8F7D\u5931\u8D25</div>';
+    }
+}
+
+// --- Workspace System --- //
+if (els.saveWorkspaceBtn) {
+    els.saveWorkspaceBtn.onclick = async () => {
+        if (!appState.currentSources || appState.currentSources.length === 0) {
+            showToast('当前没有检索到任何法条可以保存', true);
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API_BASE}/auth/workspace`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${appState.token}`
+                },
+                body: JSON.stringify({
+                    timestamp: new Date().toISOString(),
+                    sources: appState.currentSources
+                })
+            });
+
+            if (res.ok) {
+                showToast('已成功保存到工作空间');
+                loadWorkspaces();
+            } else {
+                showToast('保存工作空间失败', true);
+            }
+        } catch(e) { showToast('保存请求出错', true); }
+    };
+}
+
+async function loadWorkspaces() {
+    if (!els.workspaceList) return;
+
+    try {
+        const res = await fetch(`${API_BASE}/auth/workspaces`, {
+            headers: { 'Authorization': `Bearer ${appState.token}` }
+        });
+
+        const data = await res.json();
+        const workspaces = data.workspaces || [];
+
+        if (workspaces.length === 0) {
+            els.workspaceList.innerHTML = '<div class="empty-state">暂无保存的工作空间记录。</div>';
+            return;
+        }
+
+        els.workspaceList.innerHTML = workspaces.reverse().map((ws, index) => {
+            const date = new Date(ws.timestamp).toLocaleString();
+            const sourceCount = ws.sources ? ws.sources.length : 0;
+            return `
+            <div class="statute-card fade-in-up">
+                <div class="sc-meta">
+                    <span class="sc-tag status">已保存</span>
+                    <span class="sc-tag">${date}</span>
+                </div>
+                <h3 class="sc-title">研究轨迹 #${workspaces.length - index}</h3>
+                <p class="sc-content">包含 ${sourceCount} 个相关法条证据</p>
+                <div style="margin-top: 10px;">
+                    ${(ws.sources || []).map(s => `<span class="sc-tag" style="margin-right:4px;">${s.title}</span>`).join('')}
+                </div>
+            </div>
+            `;
+        }).join('');
+    } catch(e) {
+        els.workspaceList.innerHTML = '<div class="empty-state">加载工作空间失败。</div>';
     }
 }

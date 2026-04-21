@@ -111,3 +111,22 @@ async def list_users(admin: dict = Depends(require_admin)):
     """List all users. Requires admin role."""
     users = user_store.list_users()
     return [UserProfile(**u) for u in users]
+
+# ---------------------------------------------------------------------------
+# Workspace Endpoints
+# ---------------------------------------------------------------------------
+workspace_store = {}
+
+@router.post("/workspace")
+async def save_workspace(data: dict, current_user: dict = Depends(get_current_user)):
+    username = current_user["username"]
+    if username not in workspace_store:
+        workspace_store[username] = []
+
+    workspace_store[username].append(data)
+    return {"status": "success", "message": "Workspace saved"}
+
+@router.get("/workspaces")
+async def get_workspaces(current_user: dict = Depends(get_current_user)):
+    username = current_user["username"]
+    return {"workspaces": workspace_store.get(username, [])}

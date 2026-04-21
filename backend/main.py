@@ -493,7 +493,7 @@ async def upload_case_file(
             if len(doc_text) > MAX_CONTEXT_CHARS:
                 doc_text = doc_text[:MAX_CONTEXT_CHARS] + "\n\n[... 文档过长，已截断至前 8000 字 ...]"
 
-            # Step 3: Use LLM to analyze
+            # Step 3: Use LLM to analyze with Law Corpus
             from .rag.model_manager import model_manager
             target_model = model_manager.get_active_model()
 
@@ -502,14 +502,25 @@ async def upload_case_file(
                 from openai import AsyncOpenAI
                 client = AsyncOpenAI(api_key=target_model.api_key, base_url=target_model.base_url)
 
+                # Fetch relevant laws
+                laws_text = "未检索到相关法条"
+                if local_engine:
+                    search_query = doc_text[:1000] # Use first 1k chars to find laws
+                    local_resp = local_engine.query(search_query, top_k=5)
+                    if local_resp and local_resp.source_nodes:
+                        laws_text = "\n".join([f"- {n.node.metadata.get('title', 'Unknown')}: {n.node.get_content()[:200]}..." for n in local_resp.source_nodes])
+
                 # Build analysis prompt
                 analysis_prompt = f"""你是 LexiCore (律心) 智能文档分析师。请阅读以下法律文档，并提供专业分析。
 
 ## 任务要求:
 1. **文档摘要**: 用 2-3 句话概括文档核心内容。
 2. **关键法律要素识别**: 列出文档中涉及的关键法律主体、法律关系和核心争议焦点。
-3. **风险预警**: 指出文档中可能存在的法律风险或漏洞条款。
+3. **风险预警**: 指出文档中可能存在的法律风险或漏洞条款。请与以下法库对比，找出利弊点。
 4. **建议行动**: 给出 2-3 条建议性后续行动。
+
+## 法库内容:
+{laws_text}
 
 ## 文档内容:
 {doc_text}
