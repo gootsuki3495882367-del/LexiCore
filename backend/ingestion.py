@@ -16,7 +16,7 @@ load_dotenv()
 
 PG_URL = os.getenv("POSTGRES_URL", "postgresql://user:password@localhost:5432/lexicore")
 BM25_PERSIST_DIR = "./data/bm25"
-STATUTES_FILE = "mock_statutes.json"
+STATUTES_FILE = "prc_civil_code.json"
 
 def create_markdown_documents(statutes_data):
     """
@@ -46,6 +46,9 @@ def create_markdown_documents(statutes_data):
         section = item.get("section", "")
         content = item.get("content", "")
         source_id = item.get("id", "")
+        status = item.get("status", "")
+        authority_level = item.get("authority_level", "")
+        effective_date = item.get("effective_date", "")
         
         # Source ID formulation (e.g. ContractLaw_Art1)
         safe_title = title.replace(" of LexiCore", "").replace(" ", "")
@@ -62,7 +65,10 @@ def create_markdown_documents(statutes_data):
                 "original_id": source_id,
                 "title": title,
                 "chapter": chapter,
-                "section": section
+                "section": section,
+                "status": status,
+                "authority_level": authority_level,
+                "effective_date": effective_date
             }
         )
         documents.append(doc)
