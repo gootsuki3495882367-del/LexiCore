@@ -784,3 +784,30 @@ async function loadTaskHistory() {
         list.innerHTML = '<div class="empty-state" style="margin-top:20px;font-size:13px;">\u52A0\u8F7D\u5931\u8D25</div>';
     }
 }
+
+
+// Source pinpointing logic
+document.getElementById('chatMessages').addEventListener('click', function(e) {
+    if (e.target.tagName === 'A' && e.target.textContent.match(/^\[\d+\]$/) || e.target.classList.contains('citation')) {
+        e.preventDefault();
+        const refText = e.target.textContent.replace(/\[|\]/g, '');
+        const sourceId = `source-ref-${refText}`; // Assuming sources-panel has these IDs, or we can search by text
+
+        // Find the source panel block
+        const sources = document.querySelectorAll('.source-card');
+        if (sources.length > 0) {
+            const index = parseInt(refText) - 1;
+            if (index >= 0 && index < sources.length) {
+                const targetSource = sources[index];
+                targetSource.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                targetSource.style.transition = 'box-shadow 0.3s';
+                targetSource.style.boxShadow = '0 0 15px rgba(234, 179, 8, 0.5)';
+                targetSource.style.borderColor = 'rgba(234, 179, 8, 0.8)';
+                setTimeout(() => {
+                    targetSource.style.boxShadow = '';
+                    targetSource.style.borderColor = '';
+                }, 2000);
+            }
+        }
+    }
+});

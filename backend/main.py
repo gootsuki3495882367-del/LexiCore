@@ -437,6 +437,59 @@ async def engine_status():
 from fastapi import UploadFile, File, BackgroundTasks
 
 # ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Workspace API (Enterprise Grade)
+# ---------------------------------------------------------------------------
+import json as json_lib
+WORKSPACE_DB_PATH = os.path.join(os.path.dirname(__file__), 'data', 'workspaces.json')
+
+class WorkspaceModel(BaseModel):
+    name: str
+    data: dict
+
+def _ensure_workspace_db():
+    os.makedirs(os.path.dirname(WORKSPACE_DB_PATH), exist_ok=True)
+    if not os.path.exists(WORKSPACE_DB_PATH):
+        with open(WORKSPACE_DB_PATH, 'w', encoding='utf-8') as f:
+            json_lib.dump({}, f)
+
+@app.post("/v1/workspaces")
+async def save_workspace(ws: WorkspaceModel, current_user: Optional[dict] = Depends(get_optional_user)):
+    _ensure_workspace_db()
+    with open(WORKSPACE_DB_PATH, 'r', encoding='utf-8') as f:
+        db = json_lib.load(f)
+
+    import uuid
+    ws_id = str(uuid.uuid4())
+    user_id = current_user['username'] if current_user else 'anonymous'
+
+    if user_id not in db:
+        db[user_id] = {}
+
+    db[user_id][ws_id] = {
+        "id": ws_id,
+        "name": ws.name,
+        "data": ws.data,
+        "created_at": __import__('datetime').datetime.now().isoformat()
+    }
+
+    with open(WORKSPACE_DB_PATH, 'w', encoding='utf-8') as f:
+        json_lib.dump(db, f, ensure_ascii=False, indent=2)
+
+    return {"status": "ok", "workspace_id": ws_id}
+
+@app.get("/v1/workspaces")
+async def list_workspaces(current_user: Optional[dict] = Depends(get_optional_user)):
+    _ensure_workspace_db()
+    user_id = current_user['username'] if current_user else 'anonymous'
+    with open(WORKSPACE_DB_PATH, 'r', encoding='utf-8') as f:
+        db = json_lib.load(f)
+
+    user_ws = db.get(user_id, {})
+    return {"workspaces": list(user_ws.values())}
+
+
 # Document Intelligence API (Phase 2)
 # ---------------------------------------------------------------------------
 
@@ -508,7 +561,7 @@ async def upload_case_file(
 ## 任务要求:
 1. **文档摘要**: 用 2-3 句话概括文档核心内容。
 2. **关键法律要素识别**: 列出文档中涉及的关键法律主体、法律关系和核心争议焦点。
-3. **风险预警**: 指出文档中可能存在的法律风险或漏洞条款。
+3. **风险预警**: 指出文档中可能存在的法律风险或漏洞条款，并分析案情找出利弊点。
 4. **建议行动**: 给出 2-3 条建议性后续行动。
 
 ## 文档内容:

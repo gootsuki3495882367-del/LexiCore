@@ -33,12 +33,25 @@ class LegalStatuteParser:
         return docs
 
     def get_hierarchical_nodes(self, docs):
-        # We configure MarkdownNodeParser to chunk the statutory texts 
-        # naturally at boundaries with 0 overlap, maintaining the 'Tree' concept.
         parser = MarkdownNodeParser()
         nodes = parser.get_nodes_from_documents(docs)
         
-        # In a real environment, you'd chain a SentenceSplitter(chunk_overlap=0)
-        # here if chunks exceed context window, but for statutes MarkdownNodeParser suffices.
-        
+        # Programmatically inject hierarchical metadata deeply
+        for node in nodes:
+            # MarkdownNodeParser might store headers in metadata, we ensure it's explicitly set
+            # so the "Tree" hierarchy is preserved
+            if "Header_1" in node.metadata:
+                node.metadata["title"] = node.metadata["Header_1"]
+            if "Header_2" in node.metadata:
+                node.metadata["chapter"] = node.metadata["Header_2"]
+            if "Header_3" in node.metadata:
+                node.metadata["section"] = node.metadata["Header_3"]
+
+            # If doc metadata had these, keep them or fallback
+            parent_doc = next((d for d in docs if d.id_ == node.ref_doc_id), None)
+            if parent_doc:
+                for k, v in parent_doc.metadata.items():
+                    if k not in node.metadata:
+                        node.metadata[k] = v
+
         return nodes, nodes

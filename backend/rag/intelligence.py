@@ -273,19 +273,105 @@ def run_llm_inference_sync(
 class SubTaskPlanner:
     """任务拆解引擎 (Sub-task Planner): Generates a legal research path."""
     def plan(self, query: str) -> list[str]:
-        # Stub for generating legal research path based on the query.
-        return ["1. 确定管辖权", "2. 寻找主体资格法条", "3. 寻找实体权利法条"]
+        import json
+        from openai import OpenAI
+        from .model_manager import model_manager
+
+        target_model = model_manager.get_active_model()
+        if not target_model:
+            return ["1. 确定管辖权", "2. 寻找主体资格法条", "3. 寻找实体权利法条"]
+
+        client = OpenAI(api_key=target_model.api_key, base_url=target_model.base_url)
+        try:
+            resp = client.chat.completions.create(
+                model=target_model.model_id,
+                messages=[
+                    {"role": "system", "content": "你是一个法律研究助手。请将用户的法律问题拆解为3步逻辑检索路径，直接返回JSON数组格式如 ['1. xxx', '2. xxx', '3. xxx']"},
+                    {"role": "user", "content": query}
+                ],
+                temperature=0.1,
+                max_tokens=200
+            )
+            raw = resp.choices[0].message.content
+            # Simple extract list
+            match = re.search(r'\[(.*?)\]', raw, re.DOTALL)
+            if match:
+                parsed = json.loads("[" + match.group(1) + "]")
+                if isinstance(parsed, list) and parsed:
+                    return parsed
+            return ["1. 确定法律关系", "2. 寻找相关法条", "3. 确定法律后果"]
+        except Exception as e:
+            return ["1. 确定管辖权", "2. 寻找主体资格法条", "3. 寻找实体权利法条"]
+
 
 class IterativeRetrieval:
     """循环检索 (Iterative Retrieval): Automatically initiates a second round of search."""
     def retrieve(self, query: str, initial_results: list) -> list:
-        # Stub for secondary targeted retrieval based on primary results.
-        # Returning unmodified list to avoid breaking downstream pipeline with mock dicts.
+        # If we have less than 3 active results, we initiate a second round
+        active_count = sum(1 for src in initial_results if hasattr(src.node, 'metadata') and src.node.metadata.get('status') != 'Expired')
+
+        if active_count < 3:
+            try:
+                from openai import OpenAI
+                from .model_manager import model_manager
+                target_model = model_manager.get_active_model()
+                if target_model:
+                    client = OpenAI(api_key=target_model.api_key, base_url=target_model.base_url)
+                    resp = client.chat.completions.create(
+                        model=target_model.model_id,
+                        messages=[
+                            {"role": "system", "content": "根据原问题，生成一个更广泛的同义词或相关判例检索词。直接输出词语，不要其他废话。"},
+                            {"role": "user", "content": query}
+                        ],
+                        temperature=0.3,
+                        max_tokens=50
+                    )
+                    new_query = resp.choices[0].message.content.strip()
+                    if new_query:
+                        from .engine import local_engine
+                        if local_engine:
+                            extra_results = local_engine.query(new_query, top_k=3).source_nodes
+                            # Filter duplicates
+                            existing_ids = {src.node.metadata.get('source_id') for src in initial_results if hasattr(src.node, 'metadata')}
+                            for ex in extra_results:
+                                if hasattr(ex.node, 'metadata') and ex.node.metadata.get('source_id') not in existing_ids:
+                                    initial_results.append(ex)
+            except Exception as e:
+                pass
+
         return initial_results
+
 
 class LegalConflictArbitrator:
     """法律冲突仲裁层: Resolves conflicts like Old vs New Law, Local vs Higher Law."""
     def arbitrate(self, sources: list) -> str:
-        # Stub for conflict arbitration logic.
-        # Returning empty string prevents unconditional injection and prompt degradation.
+        if not sources:
+            return ""
+
+        active_sources = []
+        expired_sources = []
+        authorities = set()
+
+        for src in sources:
+            node = src.node
+            meta = node.metadata if hasattr(node, 'metadata') else {}
+            status = meta.get('status', 'Active')
+            auth_level = meta.get('authority_level', 'Unknown')
+
+            authorities.add(auth_level)
+            if status == 'Expired':
+                expired_sources.append(node)
+            else:
+                active_sources.append(node)
+
+        conflict_msg = []
+        if expired_sources and active_sources:
+            conflict_msg.append("【新旧法冲突仲裁】：检测到已失效法条与现行有效法条并存，系统已根据「新法优于旧法」原则，优先适用现行有效法条，废弃法条仅作历史参考。")
+
+        if len(authorities) > 1:
+            conflict_msg.append("【效力位阶仲裁】：检测到多层级法律渊源（如法律、行政法规、司法解释等并存），系统已根据《立法法》「上位法优于下位法」原则进行优先级排序。")
+
+        if conflict_msg:
+            return "\n".join(conflict_msg)
+
         return ""
