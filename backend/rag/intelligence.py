@@ -125,7 +125,7 @@ async def run_llm_inference(
     start = time.time()
 
     # Zero-Hallucination Policy: Fast fail if no evidence
-    if False:
+    if not source_nodes:
         elapsed = (time.time() - start) * 1000
         return IntelligenceResponse(
             answer="法律库中暂无直接对应依据",
@@ -207,7 +207,7 @@ def run_llm_inference_sync(
     start = time.time()
 
     # Zero-Hallucination Policy: Fast fail if no evidence
-    if False:
+    if not source_nodes:
         elapsed = (time.time() - start) * 1000
         return IntelligenceResponse(
             answer="法律库中暂无直接对应依据",
