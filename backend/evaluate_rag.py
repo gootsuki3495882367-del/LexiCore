@@ -39,7 +39,7 @@ class EvalResult:
 
 def run_evaluation():
     """Execute the full evaluation suite."""
-    from backend.rag.local_engine import LocalLegalEngine
+    from rag.local_engine import LocalLegalEngine
 
     # Load evaluation dataset
     eval_path = os.path.join(os.path.dirname(__file__), 'data', 'eval_dataset.json')
