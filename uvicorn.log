@@ -1,20 +1,67 @@
-INFO:     Started server process [208773]
+2026-05-02 18:46:29,952 [LexiCore.Auth] INFO: User database initialized with default admin account
+INFO:     Started server process [200998]
 INFO:     Waiting for application startup.
+2026-05-02 18:46:30,033 [LexiCore.LocalEngine] WARNING: Legal corpus not found at /app/backend/rag/../data/legal_corpus.json
+2026-05-02 18:46:30,033 [LexiCore] INFO: Local engine loaded: 0 statutes
+2026-05-02 18:46:30,088 [LexiCore.ModelManager] INFO: Ollama: Not available (<urlopen error [Errno 111] Connection refused>)
+2026-05-02 18:46:30,088 [LexiCore.ModelManager] INFO: OpenAI: No API key found (OPENAI_API_KEY)
+2026-05-02 18:46:30,088 [LexiCore.ModelManager] INFO: DeepSeek: No API key found (DEEPSEEK_API_KEY)
+2026-05-02 18:46:30,088 [LexiCore.ModelManager] INFO: Model discovery complete: 0 models found. Active: None
+2026-05-02 18:46:30,089 [LexiCore] INFO: LOCAL mode: No AI models detected. Using offline retrieval only.
 INFO:     Application startup complete.
-INFO:     Uvicorn running on http://0.000.0.0:8000 (Press CTRL+C to quit)
-WARNING: OPENAI_API_KEY not set. Queries may fail.
-Engine initialization failed (mock DB might not be up):
-******
-Could not load OpenAI embedding model. If you intended to use OpenAI, please check your OPENAI_API_KEY.
-Original error:
-No API key found for OpenAI.
-Please set either the OPENAI_API_KEY environment variable or openai.api_key prior to initialization.
-API keys can be found or created at https://platform.openai.com/account/api-keys
-
-Consider using embed_model='local'.
-Visit our documentation for more embedding options: https://developers.llamaindex.ai/python/framework/module_guides/models/embeddings/
-******
-Initializing mock engine for testing...
-INFO:     127.0.0.1:37024 - "OPTIONS /v1/legal-consult HTTP/1.1" 200 OK
-2026-04-17 02:28:45,034 - [ZERO-HALLUCINATION AUDIT] - Query: '什么情况下合同会被判定无效？' | Source_ID utilized: prc_contract_law_052 | Snippet: A contract is void if it involves fraud or duress....
-INFO:     127.0.0.1:37028 - "POST /v1/legal-consult HTTP/1.1" 200 OK
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:41516 - "GET /v1/engine-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41516 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38736 - "GET /v1/engine-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38736 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38736 - "OPTIONS /v1/auth/login HTTP/1.1" 200 OK
+2026-05-02 18:48:17,349 [LexiCore.Auth] INFO: User authenticated: admin
+2026-05-02 18:48:17,349 [LexiCore.Auth] INFO: Token created for user: admin
+INFO:     127.0.0.1:38750 - "POST /v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38750 - "GET /v1/engine-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38750 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38750 - "OPTIONS /v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38736 - "GET /v1/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45912 - "GET /v1/engine-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45912 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45912 - "OPTIONS /v1/auth/login HTTP/1.1" 200 OK
+2026-05-02 18:48:41,901 [LexiCore.Auth] INFO: User authenticated: admin
+2026-05-02 18:48:41,901 [LexiCore.Auth] INFO: Token created for user: admin
+INFO:     127.0.0.1:45926 - "POST /v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52144 - "GET /v1/engine-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52144 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52144 - "OPTIONS /v1/auth/login HTTP/1.1" 200 OK
+2026-05-02 18:49:44,052 [LexiCore.Auth] INFO: User authenticated: admin
+2026-05-02 18:49:44,052 [LexiCore.Auth] INFO: Token created for user: admin
+INFO:     127.0.0.1:52152 - "POST /v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52152 - "GET /v1/statutes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43848 - "GET /v1/engine-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43848 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43848 - "OPTIONS /v1/auth/login HTTP/1.1" 200 OK
+2026-05-02 18:50:08,605 [LexiCore.Auth] INFO: User authenticated: admin
+2026-05-02 18:50:08,606 [LexiCore.Auth] INFO: Token created for user: admin
+INFO:     127.0.0.1:43860 - "POST /v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43860 - "GET /v1/statutes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43860 - "GET /v1/statutes?search=contract HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33700 - "GET /v1/engine-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33700 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33700 - "OPTIONS /v1/auth/login HTTP/1.1" 200 OK
+2026-05-02 18:50:37,094 [LexiCore.Auth] INFO: User authenticated: admin
+2026-05-02 18:50:37,095 [LexiCore.Auth] INFO: Token created for user: admin
+INFO:     127.0.0.1:33704 - "POST /v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59656 - "GET /v1/engine-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59656 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59656 - "OPTIONS /v1/auth/login HTTP/1.1" 200 OK
+2026-05-02 18:51:53,788 [LexiCore.Auth] INFO: User authenticated: admin
+2026-05-02 18:51:53,788 [LexiCore.Auth] INFO: Token created for user: admin
+INFO:     127.0.0.1:59668 - "POST /v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59668 - "OPTIONS /v1/legal-consult HTTP/1.1" 200 OK
+2026-05-02 18:51:56,122 [LexiCore] INFO: Research path generated: ['1. 确定管辖权', '2. 寻找主体资格法条', '3. 寻找实体权利法条']
+2026-05-02 18:51:56,126 [LexiCore.Monitoring] INFO: Query logged: 'contract...' | 10.2ms | 0 sources | mode=local
+INFO:     127.0.0.1:59656 - "POST /v1/legal-consult HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35240 - "GET /v1/engine-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35240 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35240 - "OPTIONS /v1/auth/login HTTP/1.1" 200 OK
+2026-05-02 18:52:40,426 [LexiCore.Auth] INFO: User authenticated: admin
+2026-05-02 18:52:40,426 [LexiCore.Auth] INFO: Token created for user: admin
+INFO:     127.0.0.1:34064 - "POST /v1/auth/login HTTP/1.1" 200 OK
