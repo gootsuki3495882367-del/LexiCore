@@ -351,7 +351,7 @@ class LocalLegalEngine:
         self.index = HybridIndex()
         self.nodes: list[LegalNode] = []
         self.corpus_path = corpus_path or os.path.join(
-            os.path.dirname(__file__), '..', 'data', 'legal_corpus.json'
+            os.path.dirname(__file__), '..', 'prc_civil_code.json'
         )
         self._loaded = False
 
@@ -497,10 +497,14 @@ class _MockNodeWithScore:
 def _to_api_source_node(source: RetrievedSource) -> _MockNodeWithScore:
     """Convert a RetrievedSource into an API-compatible source node."""
     node = source.node
+    file_name = node.title.replace(" ", "")
+    art_number = node.section.replace(" ", "")
+    generated_id = f"{file_name}_{art_number}"
+
     mock_node = _MockNode(
         text=node.content,
         metadata={
-            "source_id": node.id,
+            "source_id": generated_id,
             "title": node.title,
             "chapter": node.chapter,
             "section": node.section,
