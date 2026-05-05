@@ -16,7 +16,7 @@ load_dotenv()
 
 PG_URL = os.getenv("POSTGRES_URL", "postgresql://user:password@localhost:5432/lexicore")
 BM25_PERSIST_DIR = "./data/bm25"
-STATUTES_FILE = "mock_statutes.json"
+STATUTES_FILE = "prc_civil_code.json"
 
 def create_markdown_documents(statutes_data):
     """

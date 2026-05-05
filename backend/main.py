@@ -380,7 +380,7 @@ async def get_source(source_id: str):
             return result
 
     import json as json_lib
-    mock_path = os.path.join(os.path.dirname(__file__), 'mock_statutes.json')
+    mock_path = os.path.join(os.path.dirname(__file__), 'prc_civil_code.json')
     if os.path.exists(mock_path):
         with open(mock_path, 'r', encoding='utf-8') as f:
             data = json_lib.load(f)

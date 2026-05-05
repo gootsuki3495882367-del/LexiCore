@@ -49,7 +49,7 @@ def run_ingestion():
     from .parser import LegalStatuteParser
     
     # 1. Parse documents
-    corpus_file = os.path.join(os.path.dirname(__file__), '..', 'data', 'legal_corpus.json')
+    corpus_file = os.path.join(os.path.dirname(__file__), '..', 'prc_civil_code.json')
     parser = LegalStatuteParser(corpus_file)
     docs = parser.parse_to_documents()
     nodes, leaf_nodes = parser.get_hierarchical_nodes(docs)
