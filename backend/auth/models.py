@@ -33,11 +33,17 @@ class UserStore:
         """Create the user database file if it doesn't exist."""
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         if not os.path.exists(self.db_path):
+            import secrets
+            admin_password = os.getenv("LEXICORE_ADMIN_PASSWORD")
+            if not admin_password:
+                admin_password = secrets.token_hex(6)
+                logger.warning(f"LEXICORE_ADMIN_PASSWORD is unset. Generated random admin password.")
+
             # Create default admin user
             default_users = {
                 "admin": {
                     "username": "admin",
-                    "password_hash": hash_password("lexicore2024"),
+                    "password_hash": hash_password(admin_password),
                     "role": "admin",
                     "display_name": "系统管理员",
                     "created_at": datetime.now(timezone.utc).isoformat(),

@@ -50,7 +50,7 @@ async def login(request: LoginRequest):
     Authenticate with username and password.
     Returns a JWT access token valid for 24 hours.
     
-    Default admin credentials: admin / lexicore2024
+    Default admin credentials: admin / (configured via LEXICORE_ADMIN_PASSWORD)
     """
     user = user_store.authenticate(request.username, request.password)
     if not user:
