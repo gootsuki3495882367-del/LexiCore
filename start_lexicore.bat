@@ -64,8 +64,6 @@ echo   Frontend: http://localhost:%FRONTEND_PORT%
 echo   Backend:  http://localhost:%BACKEND_PORT%
 echo   API Docs: http://localhost:%BACKEND_PORT%/docs
 echo.
-echo   Default login: admin / lexicore2024
-echo.
 echo   AI Model Setup (optional):
 echo     set OPENAI_API_KEY=sk-xxx     (for GPT-4o)
 echo     set DEEPSEEK_API_KEY=sk-xxx   (for DeepSeek)

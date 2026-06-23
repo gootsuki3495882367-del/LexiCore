@@ -1,0 +1,64 @@
+<<<<<<< SEARCH
+    def get_all_statutes(self, status_filter: Optional[str] = None) -> list[dict]:
+        """Return all statutes, optionally filtered by status."""
+        if not self._loaded:
+            self.load()
+
+        results = []
+        for node in self.nodes:
+            if status_filter and node.status != status_filter:
+                continue
+            results.append({
+                "id": node.id,
+                "title": node.title,
+                "title_en": node.title_en,
+                "chapter": node.chapter,
+                "section": node.section,
+                "content": node.content,
+                "content_en": node.content_en,
+                "effective_date": node.effective_date,
+                "status": node.status,
+                "authority_level": node.authority_level,
+                "authority_rank": node.authority_rank,
+            })
+        return results
+
+    def get_statute_by_id(self, statute_id: str) -> Optional[dict]:
+        """Retrieve a single statute by ID."""
+        if not self._loaded:
+            self.load()
+
+        for node in self.nodes:
+            if node.id == statute_id:
+                return {
+                    "id": node.id,
+                    "title": node.title,
+                    "title_en": node.title_en,
+                    "chapter": node.chapter,
+                    "section": node.section,
+                    "content": node.content,
+                    "content_en": node.content_en,
+                    "effective_date": node.effective_date,
+                    "status": node.status,
+                    "authority_level": node.authority_level,
+                    "superseded_by": node.superseded_by,
+                }
+        return None
+=======
+    def get_all_statutes(self, status_filter: Optional[str] = None) -> list[dict]:
+        """Return all statutes, optionally filtered by status."""
+        if not self._loaded:
+            self.load()
+
+        if not status_filter:
+            return self._cached_statutes
+
+        return [s for s in self._cached_statutes if s.get("status") == status_filter]
+
+    def get_statute_by_id(self, statute_id: str) -> Optional[dict]:
+        """Retrieve a single statute by ID."""
+        if not self._loaded:
+            self.load()
+
+        return self._statute_lookup.get(statute_id)
+>>>>>>> REPLACE
