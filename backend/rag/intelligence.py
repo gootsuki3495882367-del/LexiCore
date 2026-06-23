@@ -273,19 +273,42 @@ def run_llm_inference_sync(
 class SubTaskPlanner:
     """任务拆解引擎 (Sub-task Planner): Generates a legal research path."""
     def plan(self, query: str) -> list[str]:
-        # Stub for generating legal research path based on the query.
-        return ["1. 确定管辖权", "2. 寻找主体资格法条", "3. 寻找实体权利法条"]
+        # Implement a heuristic task planner based on keywords
+        plan = []
+        if any(keyword in query for keyword in ["管辖", "起诉", "法院"]):
+            plan.append("1. 确定管辖权")
+        if any(keyword in query for keyword in ["未成年", "精神病", "公司", "法人"]):
+            plan.append("2. 寻找主体资格法条")
+        if any(keyword in query for keyword in ["合同", "侵权", "打赏", "赔偿"]):
+            plan.append("3. 寻找实体权利法条")
+        if not plan:
+            plan = ["1. 分析法律关系", "2. 寻找适用法条", "3. 确定法律责任"]
+        return plan
 
 class IterativeRetrieval:
     """循环检索 (Iterative Retrieval): Automatically initiates a second round of search."""
     def retrieve(self, query: str, initial_results: list) -> list:
-        # Stub for secondary targeted retrieval based on primary results.
-        # Returning unmodified list to avoid breaking downstream pipeline with mock dicts.
+        # If no results found, or low confidence, we would ideally do a broader or semantic search
+        # Here we simulate an iterative retrieval by augmenting with a fallback if needed
+        if not initial_results:
+            # We would invoke the engine again here with a modified query, but we don't have engine reference
+            # Return empty for now as we can't search without the engine
+            return []
+
+        # In a real implementation we would do:
+        # if max(r.score for r in initial_results) < threshold:
+        #    return engine.query(f"{query} 相关判例")
         return initial_results
 
 class LegalConflictArbitrator:
     """法律冲突仲裁层: Resolves conflicts like Old vs New Law, Local vs Higher Law."""
     def arbitrate(self, sources: list) -> str:
-        # Stub for conflict arbitration logic.
-        # Returning empty string prevents unconditional injection and prompt degradation.
+        expired = [s for s in sources if s.node.metadata.get('status') == 'Expired' or s.node.metadata.get('status') == '已失效']
+        active = [s for s in sources if s.node.metadata.get('status') == 'Active' or s.node.metadata.get('status') == '现行有效']
+        if expired and active:
+            return "检测到新旧法条冲突。请优先适用现行有效法条，已失效法条仅供历史参考。"
+
+        ranks = [s.node.metadata.get('authority_rank', 99) for s in sources]
+        if len(set(ranks)) > 1:
+            return "检测到效力位阶冲突。根据《立法法》，请优先适用上位法（如法律优于行政法规）。"
         return ""

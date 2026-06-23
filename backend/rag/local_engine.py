@@ -91,6 +91,8 @@ class LocalRAGResponse:
 # ---------------------------------------------------------------------------
 # Common Chinese legal stop words
 CHINESE_STOP_WORDS = set(list("的了是在有和与或者不为其对于被将从以及等那这就都而但如果"))
+CHINESE_RE = re.compile(r'[\u4e00-\u9fff]+')
+ENGLISH_RE = re.compile(r'[a-zA-Z]+')
 
 def tokenize_chinese(text: str) -> list[str]:
     """
@@ -105,7 +107,7 @@ def tokenize_chinese(text: str) -> list[str]:
         tokens = list(jieba.cut(text))
     except ImportError:
         # Fallback: character bigrams for Chinese, word split for English
-        chinese_chars = re.findall(r'[\u4e00-\u9fff]+', text)
+        chinese_chars = CHINESE_RE.findall(text)
         for segment in chinese_chars:
             for i in range(len(segment) - 1):
                 bigram = segment[i:i+2]
@@ -113,7 +115,7 @@ def tokenize_chinese(text: str) -> list[str]:
             if len(segment) == 1:
                 tokens.append(segment)
 
-        english_words = re.findall(r'[a-zA-Z]+', text.lower())
+        english_words = ENGLISH_RE.findall(text.lower())
         tokens.extend(english_words)
 
     # Filter stop words and short tokens
@@ -354,6 +356,8 @@ class LocalLegalEngine:
             os.path.dirname(__file__), '..', 'data', 'legal_corpus.json'
         )
         self._loaded = False
+        self._cached_statutes = []
+        self._statute_lookup = {}
 
     def load(self):
         """Load the legal corpus and build the search index."""
@@ -386,6 +390,23 @@ class LocalLegalEngine:
                 expiry_date=item.get("expiry_date"),
             )
             self.nodes.append(node)
+
+            node_dict = {
+                "id": node.id,
+                "title": node.title,
+                "title_en": node.title_en,
+                "chapter": node.chapter,
+                "section": node.section,
+                "content": node.content,
+                "content_en": node.content_en,
+                "effective_date": node.effective_date,
+                "status": node.status,
+                "authority_level": node.authority_level,
+                "authority_rank": node.authority_rank,
+                "superseded_by": node.superseded_by,
+            }
+            self._cached_statutes.append(node_dict)
+            self._statute_lookup[node.id] = node_dict
 
         self.index.build(self.nodes)
         self._loaded = True
@@ -432,46 +453,17 @@ class LocalLegalEngine:
         if not self._loaded:
             self.load()
 
-        results = []
-        for node in self.nodes:
-            if status_filter and node.status != status_filter:
-                continue
-            results.append({
-                "id": node.id,
-                "title": node.title,
-                "title_en": node.title_en,
-                "chapter": node.chapter,
-                "section": node.section,
-                "content": node.content,
-                "content_en": node.content_en,
-                "effective_date": node.effective_date,
-                "status": node.status,
-                "authority_level": node.authority_level,
-                "authority_rank": node.authority_rank,
-            })
-        return results
+        if not status_filter:
+            return self._cached_statutes
+
+        return [s for s in self._cached_statutes if s.get("status") == status_filter]
 
     def get_statute_by_id(self, statute_id: str) -> Optional[dict]:
         """Retrieve a single statute by ID."""
         if not self._loaded:
             self.load()
 
-        for node in self.nodes:
-            if node.id == statute_id:
-                return {
-                    "id": node.id,
-                    "title": node.title,
-                    "title_en": node.title_en,
-                    "chapter": node.chapter,
-                    "section": node.section,
-                    "content": node.content,
-                    "content_en": node.content_en,
-                    "effective_date": node.effective_date,
-                    "status": node.status,
-                    "authority_level": node.authority_level,
-                    "superseded_by": node.superseded_by,
-                }
-        return None
+        return self._statute_lookup.get(statute_id)
 
 
 # ---------------------------------------------------------------------------

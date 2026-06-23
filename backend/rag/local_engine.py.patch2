@@ -1,0 +1,71 @@
+<<<<<<< SEARCH
+# ---------------------------------------------------------------------------
+# Chinese text tokenizer (lightweight, no external dependency)
+# ---------------------------------------------------------------------------
+# Common Chinese legal stop words
+CHINESE_STOP_WORDS = set(list("的了是在有和与或者不为其对于被将从以及等那这就都而但如果"))
+
+def tokenize_chinese(text: str) -> list[str]:
+    """
+    Simple Chinese + English tokenizer.
+    Uses character bigrams for Chinese and word splits for English.
+    For production, replace with jieba if available.
+    """
+    tokens = []
+    # Try jieba first for better segmentation
+    try:
+        import jieba
+        tokens = list(jieba.cut(text))
+    except ImportError:
+        # Fallback: character bigrams for Chinese, word split for English
+        chinese_chars = re.findall(r'[\u4e00-\u9fff]+', text)
+        for segment in chinese_chars:
+            for i in range(len(segment) - 1):
+                bigram = segment[i:i+2]
+                tokens.append(bigram)
+            if len(segment) == 1:
+                tokens.append(segment)
+
+        english_words = re.findall(r'[a-zA-Z]+', text.lower())
+        tokens.extend(english_words)
+
+    # Filter stop words and short tokens
+    tokens = [t.strip() for t in tokens if t.strip() and t not in CHINESE_STOP_WORDS and len(t.strip()) > 0]
+    return tokens
+=======
+# ---------------------------------------------------------------------------
+# Chinese text tokenizer (lightweight, no external dependency)
+# ---------------------------------------------------------------------------
+# Common Chinese legal stop words
+CHINESE_STOP_WORDS = set(list("的了是在有和与或者不为其对于被将从以及等那这就都而但如果"))
+CHINESE_RE = re.compile(r'[\u4e00-\u9fff]+')
+ENGLISH_RE = re.compile(r'[a-zA-Z]+')
+
+def tokenize_chinese(text: str) -> list[str]:
+    """
+    Simple Chinese + English tokenizer.
+    Uses character bigrams for Chinese and word splits for English.
+    For production, replace with jieba if available.
+    """
+    tokens = []
+    # Try jieba first for better segmentation
+    try:
+        import jieba
+        tokens = list(jieba.cut(text))
+    except ImportError:
+        # Fallback: character bigrams for Chinese, word split for English
+        chinese_chars = CHINESE_RE.findall(text)
+        for segment in chinese_chars:
+            for i in range(len(segment) - 1):
+                bigram = segment[i:i+2]
+                tokens.append(bigram)
+            if len(segment) == 1:
+                tokens.append(segment)
+
+        english_words = ENGLISH_RE.findall(text.lower())
+        tokens.extend(english_words)
+
+    # Filter stop words and short tokens
+    tokens = [t.strip() for t in tokens if t.strip() and t not in CHINESE_STOP_WORDS and len(t.strip()) > 0]
+    return tokens
+>>>>>>> REPLACE
