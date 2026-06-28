@@ -351,7 +351,7 @@ class LocalLegalEngine:
         self.index = HybridIndex()
         self.nodes: list[LegalNode] = []
         self.corpus_path = corpus_path or os.path.join(
-            os.path.dirname(__file__), '..', 'data', 'legal_corpus.json'
+            os.path.dirname(__file__), '..', 'prc_civil_code.json'
         )
         self._loaded = False
 

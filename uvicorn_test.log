@@ -1,0 +1,21 @@
+2026-06-28 19:42:37,459 [LexiCore.Auth] INFO: User database initialized with default admin account
+INFO:     Started server process [388070]
+INFO:     Waiting for application startup.
+2026-06-28 19:42:37,570 [LexiCore.LocalEngine] INFO: TF-IDF fallback index built: 10 documents
+2026-06-28 19:42:37,570 [LexiCore.LocalEngine] INFO: LocalLegalEngine loaded: 10 statutes from /app/backend/rag/../prc_civil_code.json
+2026-06-28 19:42:37,570 [LexiCore] INFO: Local engine loaded: 10 statutes
+2026-06-28 19:42:37,629 [LexiCore.ModelManager] INFO: Ollama: Not available (<urlopen error [Errno 111] Connection refused>)
+2026-06-28 19:42:37,629 [LexiCore.ModelManager] INFO: OpenAI: No API key found (OPENAI_API_KEY)
+2026-06-28 19:42:37,629 [LexiCore.ModelManager] INFO: DeepSeek: No API key found (DEEPSEEK_API_KEY)
+2026-06-28 19:42:37,629 [LexiCore.ModelManager] INFO: Model discovery complete: 0 models found. Active: None
+2026-06-28 19:42:37,629 [LexiCore] INFO: LOCAL mode: No AI models detected. Using offline retrieval only.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:48600 - "GET /v1/engine-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48600 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48600 - "OPTIONS /v1/auth/login HTTP/1.1" 200 OK
+2026-06-28 19:43:51,170 [LexiCore.Auth] INFO: User authenticated: admin
+2026-06-28 19:43:51,170 [LexiCore.Auth] INFO: Token created for user: admin
+INFO:     127.0.0.1:48612 - "POST /v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48612 - "GET /v1/statutes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48612 - "GET /v1/statutes?status=Expired& HTTP/1.1" 200 OK

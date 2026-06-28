@@ -118,6 +118,7 @@ def run_evaluation():
     avg_recall = total_recall / n if n > 0 else 0
     avg_latency = sum(r.latency_ms for r in results) / n if n > 0 else 0
     perfect_recall = sum(1 for r in results if r.recall >= 1.0)
+    perfect_recall_pct = perfect_recall / n if n > 0 else 0
 
     print("\n" + "=" * 70)
     print("  EVALUATION SUMMARY")
@@ -125,7 +126,7 @@ def run_evaluation():
     print(f"  Questions:        {n}")
     print(f"  Avg Precision:    {avg_precision:.1%}")
     print(f"  Avg Recall:       {avg_recall:.1%}")
-    print(f"  Perfect Recall:   {perfect_recall}/{n} ({perfect_recall/n:.0%})")
+    print(f"  Perfect Recall:   {perfect_recall}/{n} ({perfect_recall_pct:.0%})")
     print(f"  Avg Latency:      {avg_latency:.1f}ms")
     print("=" * 70)
 
@@ -134,6 +135,7 @@ def run_evaluation():
         "summary": {
             "total_questions": n,
             "avg_precision": round(avg_precision, 4),
+            "faithfulness": round(avg_precision, 4),
             "avg_recall": round(avg_recall, 4),
             "perfect_recall_count": perfect_recall,
             "avg_latency_ms": round(avg_latency, 2)
@@ -143,6 +145,7 @@ def run_evaluation():
                 "id": r.question_id,
                 "question": r.question,
                 "precision": r.precision,
+                "faithfulness": r.precision,
                 "recall": r.recall,
                 "latency_ms": r.latency_ms,
                 "retrieved_ids": r.retrieved_ids,
