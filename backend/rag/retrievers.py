@@ -23,7 +23,8 @@ def build_retriever(index: VectorStoreIndex):
     fusion_retriever = QueryFusionRetriever(
         [vector_retriever, bm25_retriever],
         num_queries=1,
-        mode="reciprocal_rerank",
+        mode="relative_score",
+        retriever_weights=[0.7, 0.3],
         similarity_top_k=20,
         use_async=True,
     )
@@ -31,5 +32,5 @@ def build_retriever(index: VectorStoreIndex):
     return fusion_retriever
 
 def build_postprocessors():
-    # LLMRerank is used to ensure semantic logic deduction with top_n=5
-    return [LLMRerank(top_n=5, llm=Settings.llm)]
+    # LLMRerank is used to ensure semantic logic deduction with top_n=2 for latency optimization
+    return [LLMRerank(top_n=2, llm=Settings.llm)]

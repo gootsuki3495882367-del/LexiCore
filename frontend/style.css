@@ -297,6 +297,7 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 500; }
 .statute-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--status-active); }
 .statute-card.expired::before { background: var(--status-expired); }
 .statute-card.expired .sc-title { color: var(--text-muted); text-decoration: line-through; }
+.statute-card.expired .sc-content { text-decoration: line-through; text-decoration-color: var(--status-expired); }
 
 .sc-meta { display: flex; gap: 12px; font-size: 12px; margin-bottom: 12px; }
 .sc-tag { padding: 4px 8px; border-radius: 4px; background: rgba(255,255,255,0.05); color: var(--text-muted); }
@@ -324,6 +325,7 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 500; }
 .ref-card .meta { font-size: 12px; color: var(--color-primary); margin-bottom: 16px; display: flex; flex-direction: column; gap: 4px; }
 .ref-card .text { padding-top: 16px; border-top: 1px dashed var(--border-light); color: #cbd5e1; }
 .ref-card.expired h4 { color: var(--status-expired); text-decoration: line-through; }
+.ref-card.expired .text { text-decoration: line-through; text-decoration-color: var(--status-expired); }
 
 /* --- Toast --- */
 .toast {
